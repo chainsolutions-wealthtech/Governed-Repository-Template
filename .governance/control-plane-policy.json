@@ -116,7 +116,9 @@
     ".github/workflows/gscc-function-route-selftest.yml",
     "tests/fixtures/gscc-function-route-package.json",
     "scripts/test_master_documentation_integrity.py",
-    "scripts/test_case1_closure_integrity.py"
+    "scripts/test_case1_closure_integrity.py",
+    "scripts/test_governance_model_integrity.py",
+    "scripts/test_gacr_dispatch_namespace_alignment.py"
   ],
   "current_role": "CENTRAL_GOVERNANCE_CONTROL_PLANE",
   "executor": {
