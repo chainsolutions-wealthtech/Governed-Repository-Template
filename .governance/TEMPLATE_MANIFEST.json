@@ -109,6 +109,15 @@
       "scripts/test_gscc_admission_access_policy.py",
       "scripts/first_touch_exhaustive_collector.py",
       "scripts/test_first_touch_capture_basic.py",
+      "scripts/gacr_continuity_coordination.py",
+      "scripts/gacr_continuity_bus.py",
+      "scripts/gacr_e2e_takeover_harness.py",
+      "scripts/test_gacr_liveness_progress_context.py",
+      "scripts/test_gacr_correlator_dispatcher_takeover_integration.py",
+      "scripts/test_gacr_continuity_coordination.py",
+      "scripts/gscc_gacr/issue_control_bridge.py",
+      "scripts/test_gscc_gacr_bidirectional_control.py",
+      "scripts/test_gscc_pre_entry_contract.py",
       "scripts/first_touch_field_block_gate.py",
       "scripts/test_first_touch_field_block_gate.py",
       "scripts/first_touch_agent_transport_extractor.py",
@@ -281,7 +290,11 @@
       "scripts/test_governance_model_integrity.py",
       "scripts/test_gacr_dispatch_namespace_alignment.py",
       "scripts/test_gscc_gse_gacr_realignment_matrix.py",
-      "scripts/test_direct_owner_entry.py"
+      "scripts/test_direct_owner_entry.py",
+      "scripts/gacr_owner_alias.py",
+      "scripts/gacr_owner_role.py",
+      "scripts/test_gacr_owner_alias.py",
+      "scripts/test_gacr_owner_role.py"
     ],
     "local_entry_ui": [
       ".github/ISSUE_TEMPLATE/governed-local-entry.yml"

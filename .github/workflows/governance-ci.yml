@@ -220,13 +220,21 @@ jobs:
 
       - name: Test owner assigned short aliases and canonical GACR session integrity
         run: |
-          python3 -m py_compile scripts/gacr_owner_alias.py scripts/test_gacr_owner_alias.py
-          python3 scripts/test_gacr_owner_alias.py
+          if [ -f .template-source ]; then
+            python3 -m py_compile scripts/gacr_owner_alias.py scripts/test_gacr_owner_alias.py
+            python3 scripts/test_gacr_owner_alias.py
+          else
+            echo "GACR_OWNER_ALIAS_SOURCE_ONLY_SKIP: client repository"
+          fi
 
       - name: Test owner CODE_AGENT role with strict CHAINFLOW work scope
         run: |
-          python3 -m py_compile scripts/gacr_owner_role.py scripts/test_gacr_owner_role.py
-          python3 scripts/test_gacr_owner_role.py
+          if [ -f .template-source ]; then
+            python3 -m py_compile scripts/gacr_owner_role.py scripts/test_gacr_owner_role.py
+            python3 scripts/test_gacr_owner_role.py
+          else
+            echo "GACR_OWNER_ROLE_SOURCE_ONLY_SKIP: client repository"
+          fi
 
       - name: Test canonical agent reconstruction skeleton
         run: python3 scripts/test_gacr_agent_reconstruction.py

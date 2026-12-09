@@ -237,6 +237,56 @@ assert select_entry()['entry'] == 'GOVERNED'
         subprocess.run([sys.executable, "-E", "-s", "-B", "scripts/test_first_touch_field_block_gate.py"], cwd=target, check=True)
         print("ADOPTION_CLIENT_FIRST_TOUCH_SCHEMA_PASS")
 
+        # Qualify the distributed coordination/control family in the adopted client.
+        for relative in (
+            "scripts/gacr_continuity_coordination.py",
+            "scripts/gacr_continuity_bus.py",
+            "scripts/gacr_e2e_takeover_harness.py",
+            "scripts/test_gacr_liveness_progress_context.py",
+            "scripts/test_gacr_correlator_dispatcher_takeover_integration.py",
+            "scripts/test_gacr_continuity_coordination.py",
+            "scripts/gscc_gacr/issue_control_bridge.py",
+            "scripts/test_gscc_gacr_bidirectional_control.py",
+            "scripts/test_gscc_pre_entry_contract.py",
+        ):
+            assert (target / relative).is_file(), relative
+        for relative in (
+            "scripts/gacr_owner_alias.py",
+            "scripts/gacr_owner_role.py",
+            "scripts/test_gacr_owner_alias.py",
+            "scripts/test_gacr_owner_role.py",
+        ):
+            assert not (target / relative).exists(), relative
+        for relative in (
+            "scripts/test_gacr_liveness_progress_context.py",
+            "scripts/test_gacr_correlator_dispatcher_takeover_integration.py",
+            "scripts/test_gacr_continuity_coordination.py",
+            "scripts/test_gscc_gacr_bidirectional_control.py",
+            "scripts/test_gscc_pre_entry_contract.py",
+        ):
+            subprocess.run([sys.executable, "-E", "-s", "-B", relative], cwd=target, check=True)
+        owner_boundary_probe = """
+import sys
+from unittest.mock import patch
+sys.path.insert(0, 'scripts')
+import gacr_host_issue_ingress as host
+for kind, expected in (
+    ('owner_alias_assign', 'OWNER_ALIAS_SOURCE_REPOSITORY_ONLY'),
+    ('owner_role_assign', 'OWNER_ROLE_SOURCE_REPOSITORY_ONLY'),
+):
+    with patch.object(host, 'evidence_processed', return_value=False):
+        try:
+            host.process({'event': kind, '_evidence_ref': 'github-issue-comment:1'}, 'fixture/client')
+        except ValueError as exc:
+            assert str(exc) == expected, str(exc)
+        else:
+            raise AssertionError('source owner operation accepted in client')
+assert 'gacr_owner_alias' not in sys.modules
+assert 'gacr_owner_role' not in sys.modules
+"""
+        subprocess.run([sys.executable, "-E", "-s", "-B", "-c", owner_boundary_probe], cwd=target, check=True)
+        print("ADOPTION_CLIENT_GACR_COORDINATION_BOUNDARY_PASS")
+
         print("REPOSITORY_ADOPTION_SELFTEST_PASS")
 
 

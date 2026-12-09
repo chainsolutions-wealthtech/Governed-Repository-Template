@@ -120,7 +120,11 @@
     "scripts/test_governance_model_integrity.py",
     "scripts/test_gacr_dispatch_namespace_alignment.py",
     "scripts/test_gscc_gse_gacr_realignment_matrix.py",
-    "scripts/test_direct_owner_entry.py"
+    "scripts/test_direct_owner_entry.py",
+    "scripts/gacr_owner_alias.py",
+    "scripts/gacr_owner_role.py",
+    "scripts/test_gacr_owner_alias.py",
+    "scripts/test_gacr_owner_role.py"
   ],
   "current_role": "CENTRAL_GOVERNANCE_CONTROL_PLANE",
   "executor": {
