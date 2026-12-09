@@ -42,3 +42,7 @@ The manifest distributes the existing pure GSE engine, GSCC projection, access-p
 ### Target-bound entry-policy projection (C02 tranche)
 
 The existing entry contract and routers are distributed, but adoption renders the target repository and an empty authenticated-owner list before calculating the plan hash. A conflicting pre-existing entry policy is a critical hold, never overwritten. Template bootstrap also clears inherited source-owner authorization. Direct entry on an initialized client checks its profile binding before any API call; an unconfigured client is denied. Door A remains the default; source owner acceptance tests retain their source execution and client isolation tests run in the actual adoption fixture. The remaining persisted entry pipeline, SQL and source dependencies are not certified by this tranche. No owner authorization, live F1 or new door is created.
+
+### Portable GSCC/GSE/GACR control contract (C02 tranche)
+
+Reuse the existing control adapter, endpoint adapters, canonical protocol contract and projections, with their four isolated contract/projection/end-to-end test scripts executed in the actual adopted temporary client. The pre-GACR admission projection must not require durable GACR state; projection and control messages never grant mutation authority. Central persistence, live admission, the historical source-owner policy and the two entry doors retain their existing boundaries. The full persisted entry pipeline and all remaining dependencies still require qualification.

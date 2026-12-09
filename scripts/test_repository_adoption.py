@@ -145,6 +145,33 @@ def main() -> None:
             entry_path.write_bytes(original_entry_bytes)
         print("ADOPTION_CLIENT_ENTRY_AUTHORITY_ISOLATION_PASS")
 
+        # Reuse the canonical control/projection package in the actual client.
+        # These tests use isolated in-memory endpoints; no central state or
+        # implicit admission, mutation grant, or live transport is created.
+        for relative in (
+            "scripts/gscc_gacr/__init__.py",
+            "scripts/gscc_gacr/contract.py",
+            "scripts/gscc_gacr/control_adapter.py",
+            "scripts/gscc_gacr/fake_session_endpoint.py",
+            "scripts/gscc_gacr/real_session_endpoint_adapter.py",
+            "scripts/gscc_gacr/gse_projection.py",
+            "scripts/gscc_gacr/admission_gse_projection.py",
+            "scripts/test_gscc_gacr_contract_authority.py",
+            "scripts/test_gscc_gacr_gse_projection.py",
+            "scripts/test_gscc_gse_gacr_e2e.py",
+            "scripts/test_gscc_admission_gse_projection.py",
+        ):
+            if not (target / relative).is_file():
+                raise SystemExit("ADOPTION_SELFTEST_FAILED: portable GSCC/GACR component missing: " + relative)
+        for relative in (
+            "scripts/test_gscc_gacr_contract_authority.py",
+            "scripts/test_gscc_gacr_gse_projection.py",
+            "scripts/test_gscc_gse_gacr_e2e.py",
+            "scripts/test_gscc_admission_gse_projection.py",
+        ):
+            subprocess.run([sys.executable, "-E", "-s", "-B", relative], cwd=target, check=True)
+        print("ADOPTION_CLIENT_GSCC_GSE_GACR_CONTRACT_PASS")
+
         print("REPOSITORY_ADOPTION_SELFTEST_PASS")
 
 
