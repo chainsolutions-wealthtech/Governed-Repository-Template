@@ -262,13 +262,21 @@ jobs:
 
       - name: Test same-request HOLD authority review and owner guards
         run: |
-          python3 -m py_compile scripts/governed_hold_review.py scripts/test_governed_hold_review.py
-          python3 scripts/test_governed_hold_review.py
+          if [ -f .template-source ]; then
+            python3 -m py_compile scripts/governed_hold_review.py scripts/test_governed_hold_review.py
+            python3 scripts/test_governed_hold_review.py
+          else
+            echo "GOVERNED_HOLD_REVIEW_SOURCE_ONLY_SKIP: client repository"
+          fi
 
       - name: Test historic LAB-plan supersession and live GitHub evidence
         run: |
-          python3 -m py_compile scripts/governed_plan_reconciliation.py scripts/test_governed_plan_reconciliation.py
-          python3 scripts/test_governed_plan_reconciliation.py
+          if [ -f .template-source ]; then
+            python3 -m py_compile scripts/governed_plan_reconciliation.py scripts/test_governed_plan_reconciliation.py
+            python3 scripts/test_governed_plan_reconciliation.py
+          else
+            echo "GOVERNED_PLAN_RECONCILIATION_SOURCE_ONLY_SKIP: client repository"
+          fi
 
       - name: Test GitHub issue control plane boundary
         run: python3 scripts/test_control_plane_issue_contract.py

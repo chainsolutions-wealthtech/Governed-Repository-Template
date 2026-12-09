@@ -325,6 +325,34 @@ assert 'gacr_owner_role' not in sys.modules
             subprocess.run([sys.executable, "-E", "-s", "-B", relative], cwd=target, check=True)
         print("ADOPTION_CLIENT_PERSISTED_ENTRY_PIPELINE_PASS")
 
+        # Preserve provider autodiscovery and reject historic central transitions.
+        for relative in (
+            "scripts/governed_hold_review.py",
+            "scripts/test_governed_hold_review.py",
+            "scripts/governed_plan_reconciliation.py",
+            "scripts/test_governed_plan_reconciliation.py",
+        ):
+            assert not (target / relative).exists(), relative
+        subprocess.run([sys.executable, "-E", "-s", "-B", "scripts/test_agent_entry_autodiscovery.py"], cwd=target, check=True)
+        historical_boundary_probe = """
+import sys
+from unittest.mock import patch
+sys.path.insert(0, 'scripts')
+import control_plane_issue_bridge as bridge
+for kind in ('reconcile_plan', 'review_hold'):
+    with patch.object(bridge, 'parse_command', return_value=(kind, {})), patch.object(bridge, 'api', side_effect=AssertionError('unexpected API call')):
+        try:
+            bridge.handle_comment({'issue': {'title': '[Governed Request] fixture'}, 'comment': {'body': 'fixture'}})
+        except ValueError as exc:
+            assert str(exc) == 'CONTROL_PLANE_HISTORICAL_OPERATION_SOURCE_ONLY', str(exc)
+        else:
+            raise AssertionError('central historical transition accepted in client')
+assert 'governed_hold_review' not in sys.modules
+assert 'governed_plan_reconciliation' not in sys.modules
+"""
+        subprocess.run([sys.executable, "-E", "-s", "-B", "-c", historical_boundary_probe], cwd=target, check=True)
+        print("ADOPTION_CLIENT_AUTODISCOVERY_HISTORICAL_BOUNDARY_PASS")
+
         print("REPOSITORY_ADOPTION_SELFTEST_PASS")
 
 

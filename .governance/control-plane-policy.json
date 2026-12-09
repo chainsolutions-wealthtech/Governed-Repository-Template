@@ -125,7 +125,11 @@
     "scripts/gacr_owner_role.py",
     "scripts/test_gacr_owner_alias.py",
     "scripts/test_gacr_owner_role.py",
-    "scripts/test_first_touch_expected_field_registry.py"
+    "scripts/test_first_touch_expected_field_registry.py",
+    "scripts/governed_hold_review.py",
+    "scripts/test_governed_hold_review.py",
+    "scripts/governed_plan_reconciliation.py",
+    "scripts/test_governed_plan_reconciliation.py"
   ],
   "current_role": "CENTRAL_GOVERNANCE_CONTROL_PLANE",
   "executor": {

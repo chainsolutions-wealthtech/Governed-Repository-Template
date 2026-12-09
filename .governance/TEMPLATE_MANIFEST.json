@@ -6,6 +6,9 @@
   "categories": {
     "generic_core": [
       "00_START_HERE.md",
+      "CLAUDE.md",
+      "GEMINI.md",
+      ".github/copilot-instructions.md",
       "00_GSCC_ENTRY.md",
       "00_DIRECT_OWNER_ENTRY.md",
       "GOVERNANCE.md",
@@ -109,6 +112,7 @@
       "scripts/test_gscc_admission_access_policy.py",
       "scripts/first_touch_exhaustive_collector.py",
       "scripts/test_first_touch_capture_basic.py",
+      "scripts/test_agent_entry_autodiscovery.py",
       "scripts/first_touch_expected_field_registry.py",
       "scripts/first_touch_connection_completeness.py",
       "scripts/test_first_touch_connection_completeness.py",
@@ -312,7 +316,11 @@
       "scripts/gacr_owner_role.py",
       "scripts/test_gacr_owner_alias.py",
       "scripts/test_gacr_owner_role.py",
-      "scripts/test_first_touch_expected_field_registry.py"
+      "scripts/test_first_touch_expected_field_registry.py",
+      "scripts/governed_hold_review.py",
+      "scripts/test_governed_hold_review.py",
+      "scripts/governed_plan_reconciliation.py",
+      "scripts/test_governed_plan_reconciliation.py"
     ],
     "local_entry_ui": [
       ".github/ISSUE_TEMPLATE/governed-local-entry.yml"
