@@ -61,6 +61,14 @@ def main() -> None:
             if (target / relative).exists():
                 raise SystemExit("ADOPTION_SELFTEST_FAILED: source-only control-plane memory leaked: " + relative)
 
+        source_policy = json.loads((ROOT / ".governance/control-plane-policy.json").read_text(encoding="utf-8"))
+        source_manifest = json.loads((ROOT / ".governance/TEMPLATE_MANIFEST.json").read_text(encoding="utf-8"))
+        reserved = set(source_policy.get("source_only_paths", [])) | set(source_manifest.get("categories", {}).get("control_plane_source_only", []))
+        for relative in sorted(reserved):
+            path = target / relative
+            if path.exists() or path.is_symlink():
+                raise SystemExit("ADOPTION_SELFTEST_FAILED: source-only path leaked: " + relative)
+
         profile = json.loads((target / ".governance" / "profile.json").read_text(encoding="utf-8"))
         if profile.get("initialization_mode") != "EXISTING_REPOSITORY_ADOPTION":
             raise SystemExit("ADOPTION_SELFTEST_FAILED: adoption mode missing")
@@ -265,6 +273,36 @@ class AdoptionIntegrityRegression(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(self.OUTPUTS[2], json.loads(result.stdout)["blocking_conflicts"])
         self.assertEqual(self.snapshot(), before)
+
+    def test_manifest_policy_conflict_holds_before_target_write(self):
+        manifest_path = self.source / ".governance/TEMPLATE_MANIFEST.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["categories"]["control_plane_source_only"] = ["reserved.txt"]
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        self.write(self.source, "reserved.txt", "central data\n")
+        before = self.snapshot()
+        for mode in ("plan", "apply"):
+            result = self.invoke(mode)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("source-only manifest/policy conflict", result.stderr)
+            self.assertEqual(self.snapshot(), before)
+
+    def test_source_only_boundary_filters_schemas_and_fallback_paths(self):
+        policy_path = self.source / ".governance/control-plane-policy.json"
+        policy = json.loads(policy_path.read_text())
+        policy["source_only_paths"].extend(["schemas/source-only.schema.json", "PROJECT_CONTEXT.md", "central"])
+        policy_path.write_text(json.dumps(policy), encoding="utf-8")
+        manifest_path = self.source / ".governance/TEMPLATE_MANIFEST.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["categories"]["control_plane_source_only"] = ["schemas/source-only.schema.json", "PROJECT_CONTEXT.md", "central/private.txt"]
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        for path in manifest["categories"]["control_plane_source_only"]:
+            self.write(self.source, path, "reserved\n")
+        self.write(self.source, "schemas/portable.schema.json", "{}\n")
+        self.apply_ok()
+        for path in manifest["categories"]["control_plane_source_only"]:
+            self.assertFalse((self.target / path).exists(), path)
+        self.assertTrue((self.target / "schemas/portable.schema.json").is_file())
 
     def test_success_reports_measured_preservation(self):
         report = self.apply_ok()

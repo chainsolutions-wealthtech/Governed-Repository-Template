@@ -71,6 +71,12 @@ def is_source_only(relative: str) -> bool:
 def template_paths() -> list[str]:
     manifest = json.loads((SOURCE_ROOT / ".governance" / "TEMPLATE_MANIFEST.json").read_text(encoding="utf-8"))
     paths: list[str] = []
+    declared = manifest.get("categories", {}).get("control_plane_source_only", [])
+    if not isinstance(declared, list) or any(not isinstance(path, str) or not path for path in declared):
+        raise SystemExit("ADOPTION_HOLD_FOR_REVIEW: invalid manifest source-only category")
+    unclassified = sorted(path for path in declared if not is_source_only(path))
+    if unclassified:
+        raise SystemExit("ADOPTION_HOLD_FOR_REVIEW: source-only manifest/policy conflict: " + ", ".join(unclassified))
     for values in manifest.get("categories", {}).values():
         for relative in values:
             if relative not in EXCLUDED and not is_source_only(relative) and relative not in paths:
@@ -98,7 +104,7 @@ def template_paths() -> list[str]:
     ]:
         if relative not in paths:
             paths.append(relative)
-    return [p for p in paths if (SOURCE_ROOT / p).is_file()]
+    return [p for p in paths if p not in EXCLUDED and not is_source_only(p) and (SOURCE_ROOT / p).is_file()]
 
 
 def render_text(data: bytes, replacements: dict[str, str]) -> bytes:
