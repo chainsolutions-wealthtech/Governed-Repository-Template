@@ -25,6 +25,8 @@ CRITICAL_MACHINE_PATHS = {
     ".governance/connection-intent-policy.json",
     ".governance/entry-action-policy.json",
     ".governance/repository-entry-gates.json",
+    ".governance/gscc/entry-assets/007_first_touch_field_block_gate.sql",
+    ".governance/gscc/entry-assets/first-touch-field-block-gate-catalog.json",
     ".governance/repository-scope-policy.json",
 }
 

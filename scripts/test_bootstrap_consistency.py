@@ -164,6 +164,7 @@ def main() -> None:
             env=env,
         )
         run(target, "scripts/validate_governance.py", "--bootstrap-attestation", env=env)
+        run(target, "-E", "-s", "-B", "scripts/test_first_touch_field_block_gate.py", env=env)
 
         receipt = read_json(target, ".governance/bootstrap-receipt.json")
         state = read_json(target, ".governance/bootstrap-state.json")

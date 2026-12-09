@@ -109,6 +109,8 @@
       "scripts/test_gscc_admission_access_policy.py",
       "scripts/first_touch_exhaustive_collector.py",
       "scripts/test_first_touch_capture_basic.py",
+      "scripts/first_touch_field_block_gate.py",
+      "scripts/test_first_touch_field_block_gate.py",
       "scripts/first_touch_agent_transport_extractor.py",
       "scripts/test_first_touch_agent_transport_extractor.py",
       "scripts/provider_first_tool_hook.py",
@@ -133,6 +135,8 @@
       ".github/workflows/gscc-function-exposure-gate.yml"
     ],
     "machine_governance": [
+      ".governance/gscc/entry-assets/007_first_touch_field_block_gate.sql",
+      ".governance/gscc/entry-assets/first-touch-field-block-gate-catalog.json",
       ".governance/bootstrap-state.json",
       ".governance/canonical-memory/current.json",
       ".governance/sessions/sessions.json",

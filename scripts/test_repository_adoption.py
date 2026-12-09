@@ -145,6 +145,40 @@ def main() -> None:
             entry_path.write_bytes(original_entry_bytes)
         print("ADOPTION_CLIENT_ENTRY_AUTHORITY_ISOLATION_PASS")
 
+        # Exercise the positive direct path using a locally authorized synthetic
+        # owner only inside this disposable client. Never create an actual grant.
+        local_policy = json.loads(original_entry_bytes)
+        local_policy["authenticated_owner_logins"] = ["fixture-client-owner"]
+        try:
+            entry_path.write_text(json.dumps(local_policy), encoding="utf-8")
+            direct_probe = """
+import sys
+sys.path.insert(0, 'scripts')
+from repository_entry_router import select_entry, DIRECT
+repo = 'chainsolutions-wealthtech/existing-selftest'
+head = 'a' * 40
+def proof(path):
+    if path == '/user':
+        return {'login': 'fixture-client-owner'}
+    if path == '/repos/' + repo:
+        return {'full_name': repo, 'default_branch': 'main', 'permissions': {'pull': True, 'push': True}}
+    if path == '/repos/' + repo + '/commits/main':
+        return {'sha': head}
+    raise AssertionError(path)
+d = select_entry(DIRECT, 'JE VIENS CODER', read_github=proof, expected_head=head)
+assert d['status'] == 'DIRECT_OWNER_VERIFIED' and d['may_attempt_git_write']
+assert d['repository'] == repo and d['observed_head'] == head
+assert not any(d[k] for k in ('requires_gscc', 'requires_gse', 'requires_gacr', 'requires_f1', 'grants_gacr_claim', 'creates_gscc_receipt', 'branch_protection_bypass_granted'))
+stale = select_entry(DIRECT, 'JE VIENS CODER', read_github=proof, expected_head='b' * 40)
+assert stale['status'] == 'GITHUB_HEAD_MOVED' and not stale['may_write']
+assert select_entry()['entry'] == 'GOVERNED'
+"""
+            subprocess.run([sys.executable, "-E", "-s", "-B", "-c", direct_probe], cwd=target, check=True)
+        finally:
+            entry_path.write_bytes(original_entry_bytes)
+        print("ADOPTION_CLIENT_EXPLICIT_DIRECT_ENTRY_PASS")
+
+
         # Reuse the canonical control/projection package in the actual client.
         # These tests use isolated in-memory endpoints; no central state or
         # implicit admission, mutation grant, or live transport is created.
@@ -193,6 +227,15 @@ def main() -> None:
         ):
             subprocess.run([sys.executable, "-E", "-s", "-B", relative], cwd=target, check=True)
         print("ADOPTION_CLIENT_FIRST_TOUCH_CAPTURE_HANDOFF_PASS")
+
+        # Exercise DDL/catalogue projection, not central runtime state.
+        for relative in (
+            ".governance/gscc/entry-assets/007_first_touch_field_block_gate.sql",
+            ".governance/gscc/entry-assets/first-touch-field-block-gate-catalog.json",
+        ):
+            assert (target / relative).is_file(), relative
+        subprocess.run([sys.executable, "-E", "-s", "-B", "scripts/test_first_touch_field_block_gate.py"], cwd=target, check=True)
+        print("ADOPTION_CLIENT_FIRST_TOUCH_SCHEMA_PASS")
 
         print("REPOSITORY_ADOPTION_SELFTEST_PASS")
 
