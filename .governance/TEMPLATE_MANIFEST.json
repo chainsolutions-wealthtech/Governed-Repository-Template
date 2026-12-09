@@ -238,7 +238,9 @@
       ".governance/control-plane-state/gacr-dispatches.json",
       ".governance/control-plane-state/gacr-forensics.json",
       ".github/workflows/gscc-function-route-selftest.yml",
-      "tests/fixtures/gscc-function-route-package.json"
+      "tests/fixtures/gscc-function-route-package.json",
+      "scripts/test_master_documentation_integrity.py",
+      "scripts/test_case1_closure_integrity.py"
     ],
     "local_entry_ui": [
       ".github/ISSUE_TEMPLATE/governed-local-entry.yml"

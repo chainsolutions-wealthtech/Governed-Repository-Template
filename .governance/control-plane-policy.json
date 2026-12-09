@@ -114,7 +114,9 @@
     "scripts/test_server_identity_secret_refresh_workflow.py",
     "scripts/validate_namespace_work_registry.py",
     ".github/workflows/gscc-function-route-selftest.yml",
-    "tests/fixtures/gscc-function-route-package.json"
+    "tests/fixtures/gscc-function-route-package.json",
+    "scripts/test_master_documentation_integrity.py",
+    "scripts/test_case1_closure_integrity.py"
   ],
   "current_role": "CENTRAL_GOVERNANCE_CONTROL_PLANE",
   "executor": {
