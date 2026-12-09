@@ -72,5 +72,215 @@ def main() -> None:
         print("REPOSITORY_ADOPTION_SELFTEST_PASS")
 
 
+# Focused fixtures exercise the production adoption helper, never live state.
+import unittest
+import shutil
+
+
+class AdoptionIntegrityRegression(unittest.TestCase):
+    MACHINE = {
+        ".governance/profile.json": {},
+        ".governance/project-profile.json": {},
+        ".governance/infrastructure-intent.json": {},
+        ".governance/repository-scope-policy.json": {},
+        ".governance/control-plane-policy.json": {"client_role_after_instantiation": "GOVERNED_TARGET_CLIENT", "source_only_paths": ["central-only.txt"]},
+        ".governance/local-entry/state.json": {},
+        ".governance/mcp-binding.json": {},
+        ".governance/access-plan.json": {},
+        ".governance/workflow-model.json": {},
+        ".governance/bootstrap-state.json": {},
+        ".governance/canonical-memory/current.json": {},
+        ".governance/work/work-items.json": {"items": [{"work_item_id": "WORK-INIT-001"}, {"work_item_id": "WORK-DISCOVER-001"}]},
+    }
+    PARTIAL = {
+        ".governance/control-plane-policy.json": {"current_role": "GOVERNED_TARGET_CLIENT", "client_repository": "example/existing", "client_role_after_instantiation": "GOVERNED_TARGET_CLIENT", "source_only_paths": [], "historical": "keep"},
+        ".governance/local-entry/state.json": {"status": "COMPLETED", "first_agent_completed": True, "historical": "keep"},
+        ".governance/mcp-binding.json": {"linked": True, "status": "CONFIGURED", "historical": "keep"},
+        ".governance/access-plan.json": {"status": "COMPLETE", "historical": "keep"},
+        ".governance/workflow-model.json": {"selected_model": "EXISTING", "historical": "keep"},
+    }
+    OUTPUTS = (".governance/adoption/state.json", ".governance/adoption-receipt.json", ".governance/adoption/plan.json")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="adoption-integrity-")
+        self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name)
+        self.source = self.base / "template"
+        self.target = self.base / "target"
+        self.source.mkdir(); self.target.mkdir()
+        for path, obj in self.MACHINE.items():
+            self.write(self.source, path, json.dumps(obj) + "\n")
+        self.write(self.source, ".governance/TEMPLATE_MANIFEST.json", json.dumps({"categories": {"fixture": [*self.MACHINE, "README.md", "new.txt", "central-only.txt"]}}))
+        self.write(self.source, "README.md", "# Template\n")
+        self.write(self.source, "new.txt", "new content\n")
+        self.write(self.source, "central-only.txt", "central only\n")
+        script = self.source / "scripts/adopt_existing_repository.py"
+        script.parent.mkdir()
+        shutil.copyfile(ROOT / "scripts/adopt_existing_repository.py", script)
+        self.script = script
+        run(self.target, "git", "init", "-b", "main")
+        run(self.target, "git", "config", "user.name", "Integrity Test")
+        run(self.target, "git", "config", "user.email", "integrity@example.invalid")
+        self.write(self.target, "README.md", "# Existing\nHistorical content\n")
+        self.write(self.target, "app.txt", "application\n")
+        self.commit()
+
+    @staticmethod
+    def write(root, path, data):
+        p = root / path; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(data, encoding="utf-8")
+
+    def commit(self):
+        run(self.target, "git", "add", "-A")
+        run(self.target, "git", "commit", "-m", "test fixture")
+        return self.head()
+
+    def head(self):
+        return run(self.target, "git", "rev-parse", "HEAD").stdout.strip()
+
+    def snapshot(self):
+        return {str(p.relative_to(self.target)): ("symlink", os.readlink(p)) if p.is_symlink() else ("file", p.read_bytes()) for p in self.target.rglob("*") if ".git" not in p.relative_to(self.target).parts and (p.is_file() or p.is_symlink())}
+
+    def invoke(self, mode="apply", head=None):
+        argv = [sys.executable, str(self.script), "--target", str(self.target), "--repository", "example/existing", "--mode", mode]
+        if mode == "apply": argv += ["--expected-head", head or self.head()]
+        return subprocess.run(argv, cwd=self.source, text=True, capture_output=True)
+
+    def apply_ok(self):
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def assert_preserved(self, before):
+        after = self.snapshot()
+        for path, value in before.items():
+            self.assertEqual(after.get(path), value, path)
+
+    def test_plan_is_read_only(self):
+        before = self.snapshot(); result = self.invoke("plan")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_fresh_adoption_preserves_project(self):
+        before = self.snapshot(); report = self.apply_ok()
+        self.assert_preserved(before)
+        self.assertEqual(report["existing_files_overwritten"], 0)
+        self.assertEqual(json.loads((self.target / ".governance/profile.json").read_text())["initialization_mode"], "EXISTING_REPOSITORY_ADOPTION")
+        self.assertFalse((self.target / "central-only.txt").exists())
+
+    def test_partial_adoption_preserves_five_machine_states(self):
+        for path, value in self.PARTIAL.items():
+            self.write(self.target, path, json.dumps(value, separators=(",", ":")) + "\n")
+        self.commit(); before = self.snapshot(); report = self.apply_ok()
+        self.assertEqual(report["existing_files_overwritten"], 0)
+        self.assert_preserved(before)
+
+    def test_reuse_identical_critical_file_is_not_initialized(self):
+        path = ".governance/project-profile.json"
+        self.write(self.target, path, (self.source / path).read_text()); self.commit()
+        before = self.snapshot(); self.apply_ok(); self.assert_preserved(before)
+
+    def test_critical_collision_holds_without_mutation(self):
+        self.write(self.target, ".governance/profile.json", '{"historical":true}\n'); self.commit()
+        before = self.snapshot(); result = self.invoke()
+        self.assertNotEqual(result.returncode, 0); self.assertEqual(self.snapshot(), before)
+
+    def test_existing_receipt_holds(self):
+        self._existing_output(self.OUTPUTS[1])
+
+    def test_existing_state_holds(self):
+        self._existing_output(self.OUTPUTS[0])
+
+    def test_existing_plan_holds(self):
+        self._existing_output(self.OUTPUTS[2])
+
+    def _existing_output(self, path):
+        self.write(self.target, path, '{"historical":true}\n'); self.commit()
+        before = self.snapshot(); result = self.invoke()
+        self.assertNotEqual(result.returncode, 0); self.assertEqual(self.snapshot(), before)
+
+    def test_replay_holds_and_preserves_receipts(self):
+        self.apply_ok(); self.commit(); before = self.snapshot()
+        result = self.invoke(); self.assertNotEqual(result.returncode, 0); self.assertEqual(self.snapshot(), before)
+
+    def test_stale_head_holds(self):
+        old = self.head(); self.write(self.target, "advance.txt", "next\n"); self.commit(); before = self.snapshot()
+        result = self.invoke(head=old); self.assertNotEqual(result.returncode, 0); self.assertEqual(self.snapshot(), before)
+
+    def test_dirty_worktree_holds(self):
+        self.write(self.target, "app.txt", "dirty\n"); before = self.snapshot()
+        result = self.invoke(); self.assertNotEqual(result.returncode, 0); self.assertEqual(self.snapshot(), before)
+
+    def test_malformed_new_state_fails_before_target_write(self):
+        self.write(self.source, ".governance/project-profile.json", "not JSON\n"); before = self.snapshot()
+        result = self.invoke(); self.assertNotEqual(result.returncode, 0); self.assertEqual(self.snapshot(), before)
+
+    def test_symlink_parent_fails_before_target_write(self):
+        outside = self.base / "outside"; outside.mkdir()
+        (self.target / ".governance").symlink_to(outside, target_is_directory=True); self.commit(); before = self.snapshot()
+        result = self.invoke(); self.assertNotEqual(result.returncode, 0); self.assertEqual(self.snapshot(), before); self.assertEqual(list(outside.iterdir()), [])
+
+    def test_ignored_existing_candidate_preserved(self):
+        self.write(self.target, ".gitignore", "/new.txt\n"); self.commit()
+        self.write(self.target, "new.txt", "ignored existing content\n"); before = self.snapshot()
+        self.apply_ok(); self.assert_preserved(before)
+
+    def test_apply_requires_expected_head(self):
+        before = self.snapshot()
+        result = subprocess.run([sys.executable, str(self.script), "--target", str(self.target), "--repository", "example/existing", "--mode", "apply"], cwd=self.source, text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_existing_receipt_symlink_holds(self):
+        outside = self.base / "outside-receipt.json"
+        outside.write_text('{"historical": true}\n', encoding="utf-8")
+        path = self.target / self.OUTPUTS[1]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.symlink_to(outside)
+        self.commit(); before = self.snapshot()
+        result = self.invoke()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(outside.read_text(), '{"historical": true}\n')
+
+    def test_non_directory_parent_holds(self):
+        self.write(self.target, ".governance", "existing non-directory\n")
+        self.commit(); before = self.snapshot()
+        result = self.invoke()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_untracked_output_holds_without_overwrite(self):
+        self.write(self.target, ".gitignore", "/.governance/adoption-receipt.json\n")
+        self.commit()
+        self.write(self.target, self.OUTPUTS[1], '{"historical": true}\n')
+        before = self.snapshot()
+        result = self.invoke()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_plan_reports_output_collision_read_only(self):
+        self.write(self.target, self.OUTPUTS[2], '{"historical": true}\n')
+        self.commit(); before = self.snapshot()
+        result = self.invoke("plan")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(self.OUTPUTS[2], json.loads(result.stdout)["blocking_conflicts"])
+        self.assertEqual(self.snapshot(), before)
+
+    def test_success_reports_measured_preservation(self):
+        report = self.apply_ok()
+        self.assertIs(report.get("preservation_verified"), True)
+        self.assertEqual(report.get("preservation_verification"), "PREEXISTING_CANDIDATE_SHA256_AND_TRACKED_HEAD_DIFF")
+
+
+def run_integrity_regressions():
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(AdoptionIntegrityRegression)
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    if not result.wasSuccessful():
+        raise SystemExit(1)
+    print("ADOPTION_INTEGRITY_REGRESSIONS_PASS")
+
+
 if __name__ == "__main__":
-    main()
+    run_integrity_regressions()
+    if "--integrity-only" not in sys.argv:
+        main()
