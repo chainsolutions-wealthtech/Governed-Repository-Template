@@ -46,3 +46,7 @@ The existing entry contract and routers are distributed, but adoption renders th
 ### Portable GSCC/GSE/GACR control contract (C02 tranche)
 
 Reuse the existing control adapter, endpoint adapters, canonical protocol contract and projections, with their four isolated contract/projection/end-to-end test scripts executed in the actual adopted temporary client. The pre-GACR admission projection must not require durable GACR state; projection and control messages never grant mutation authority. Central persistence, live admission, the historical source-owner policy and the two entry doors retain their existing boundaries. The full persisted entry pipeline and all remaining dependencies still require qualification.
+
+### Portable First Touch capture and handoff (C02 tranche)
+
+Reuse the existing capture collector, transport extractor, provider envelope hook and handoff with the original fixture-based tests. The adopted temporary client executes these tests using synthetic observations and isolated local SQLite data, never a live dispatch or admission. A handoff is not an authorization; Q1, Q10 before Q2, subsequent access gates and F1 remain required for Door A. No central state or migration is distributed by this tranche. Persisted entry, field/block catalogues, schema migrations and complete admission remain separate qualification requirements.

@@ -172,6 +172,28 @@ def main() -> None:
             subprocess.run([sys.executable, "-E", "-s", "-B", relative], cwd=target, check=True)
         print("ADOPTION_CLIENT_GSCC_GSE_GACR_CONTRACT_PASS")
 
+        # Reuse capture, transport extraction and handoff from the actual client.
+        # Existing tests inject synthetic GitHub responses or use local SQLite
+        # fixtures; no real dispatch, credential or admission is requested.
+        for relative in (
+            "scripts/first_touch_exhaustive_collector.py",
+            "scripts/test_first_touch_capture_basic.py",
+            "scripts/first_touch_agent_transport_extractor.py",
+            "scripts/test_first_touch_agent_transport_extractor.py",
+            "scripts/provider_first_tool_hook.py",
+            "scripts/gscc/first_touch_handoff.py",
+            "scripts/test_gscc_first_touch_handoff.py",
+        ):
+            if not (target / relative).is_file():
+                raise SystemExit("ADOPTION_SELFTEST_FAILED: portable First Touch component missing: " + relative)
+        for relative in (
+            "scripts/test_first_touch_capture_basic.py",
+            "scripts/test_first_touch_agent_transport_extractor.py",
+            "scripts/test_gscc_first_touch_handoff.py",
+        ):
+            subprocess.run([sys.executable, "-E", "-s", "-B", relative], cwd=target, check=True)
+        print("ADOPTION_CLIENT_FIRST_TOUCH_CAPTURE_HANDOFF_PASS")
+
         print("REPOSITORY_ADOPTION_SELFTEST_PASS")
 
 
