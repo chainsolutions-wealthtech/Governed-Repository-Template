@@ -109,6 +109,19 @@
       "scripts/test_gscc_admission_access_policy.py",
       "scripts/first_touch_exhaustive_collector.py",
       "scripts/test_first_touch_capture_basic.py",
+      "scripts/first_touch_expected_field_registry.py",
+      "scripts/first_touch_connection_completeness.py",
+      "scripts/test_first_touch_connection_completeness.py",
+      "scripts/first_touch_entry_contract.py",
+      "scripts/test_first_touch_entry_contract.py",
+      "scripts/gscc_persisted_entry_pipeline.py",
+      "scripts/test_gscc_persisted_entry_pipeline.py",
+      "scripts/gscc_post_q1_gate_router.py",
+      "scripts/test_gscc_post_q1_gate_router.py",
+      "scripts/first_touch_state_artifact.py",
+      "scripts/test_first_touch_state_artifact_persistence.py",
+      "scripts/gscc_arrival_identity.py",
+      "scripts/gscc/first_touch_store.py",
       "scripts/gacr_continuity_coordination.py",
       "scripts/gacr_continuity_bus.py",
       "scripts/gacr_e2e_takeover_harness.py",
@@ -144,6 +157,10 @@
       ".github/workflows/gscc-function-exposure-gate.yml"
     ],
     "machine_governance": [
+      ".governance/gscc/entry-assets/008_gscc_observable_entry_pipeline.sql",
+      ".governance/gscc/entry-assets/009_gscc_post_q1_gate_route.sql",
+      ".governance/gscc/entry-assets/010_gscc_arrival_session_identity.sql",
+      ".governance/gscc/entry-assets/first-touch-entry-contract.json",
       ".governance/gscc/entry-assets/007_first_touch_field_block_gate.sql",
       ".governance/gscc/entry-assets/first-touch-field-block-gate-catalog.json",
       ".governance/bootstrap-state.json",
@@ -294,7 +311,8 @@
       "scripts/gacr_owner_alias.py",
       "scripts/gacr_owner_role.py",
       "scripts/test_gacr_owner_alias.py",
-      "scripts/test_gacr_owner_role.py"
+      "scripts/test_gacr_owner_role.py",
+      "scripts/test_first_touch_expected_field_registry.py"
     ],
     "local_entry_ui": [
       ".github/ISSUE_TEMPLATE/governed-local-entry.yml"

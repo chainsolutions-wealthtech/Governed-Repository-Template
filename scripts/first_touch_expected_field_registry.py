@@ -701,6 +701,11 @@ def parse_probe(path: Path):
     return observations
 
 def main():
+    # The reference inventory is not a gate input. A client must not reconstruct
+    # the source probe inventory or create a central-state directory.
+    if not (ROOT / ".template-source").is_file():
+        print(json.dumps({"status":"HISTORICAL_REGISTRY_SOURCE_ONLY","reference_inventory_evaluated":False,"authority_granted":False,"output":None}))
+        return
     fields={}
     probe_paths=sorted(PROBE_ROOT.glob("*.md"))
     parsed_probes={p: parse_probe(p) for p in probe_paths}

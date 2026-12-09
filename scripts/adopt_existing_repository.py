@@ -27,6 +27,10 @@ CRITICAL_MACHINE_PATHS = {
     ".governance/repository-entry-gates.json",
     ".governance/gscc/entry-assets/007_first_touch_field_block_gate.sql",
     ".governance/gscc/entry-assets/first-touch-field-block-gate-catalog.json",
+    ".governance/gscc/entry-assets/008_gscc_observable_entry_pipeline.sql",
+    ".governance/gscc/entry-assets/009_gscc_post_q1_gate_route.sql",
+    ".governance/gscc/entry-assets/010_gscc_arrival_session_identity.sql",
+    ".governance/gscc/entry-assets/first-touch-entry-contract.json",
     ".governance/repository-scope-policy.json",
 }
 

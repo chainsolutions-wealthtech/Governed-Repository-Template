@@ -287,6 +287,44 @@ assert 'gacr_owner_role' not in sys.modules
         subprocess.run([sys.executable, "-E", "-s", "-B", "-c", owner_boundary_probe], cwd=target, check=True)
         print("ADOPTION_CLIENT_GACR_COORDINATION_BOUNDARY_PASS")
 
+        # Qualify the actual persisted client pipeline with local temporary SQLite.
+        for relative in (
+            "scripts/first_touch_expected_field_registry.py",
+            "scripts/first_touch_connection_completeness.py",
+            "scripts/test_first_touch_connection_completeness.py",
+            "scripts/first_touch_entry_contract.py",
+            "scripts/test_first_touch_entry_contract.py",
+            "scripts/gscc_persisted_entry_pipeline.py",
+            "scripts/test_gscc_persisted_entry_pipeline.py",
+            "scripts/gscc_post_q1_gate_router.py",
+            "scripts/test_gscc_post_q1_gate_router.py",
+            "scripts/first_touch_state_artifact.py",
+            "scripts/test_first_touch_state_artifact_persistence.py",
+            "scripts/gscc_arrival_identity.py",
+            "scripts/gscc/first_touch_store.py",
+            ".governance/gscc/entry-assets/008_gscc_observable_entry_pipeline.sql",
+            ".governance/gscc/entry-assets/009_gscc_post_q1_gate_route.sql",
+            ".governance/gscc/entry-assets/010_gscc_arrival_session_identity.sql",
+            ".governance/gscc/entry-assets/first-touch-entry-contract.json",
+        ):
+            assert (target / relative).is_file(), relative
+        assert not (target / "scripts/test_first_touch_expected_field_registry.py").exists()
+        registry_result = subprocess.run([sys.executable, "-E", "-s", "-B", "scripts/first_touch_expected_field_registry.py"], cwd=target, check=True, capture_output=True, text=True)
+        registry_status = json.loads(registry_result.stdout)
+        assert registry_status["status"] == "HISTORICAL_REGISTRY_SOURCE_ONLY"
+        assert registry_status["authority_granted"] is False
+        assert registry_status["output"] is None
+        assert not (target / ".governance/control-plane-state").exists()
+        for relative in (
+            "scripts/test_first_touch_connection_completeness.py",
+            "scripts/test_first_touch_entry_contract.py",
+            "scripts/test_gscc_persisted_entry_pipeline.py",
+            "scripts/test_gscc_post_q1_gate_router.py",
+            "scripts/test_first_touch_state_artifact_persistence.py",
+        ):
+            subprocess.run([sys.executable, "-E", "-s", "-B", relative], cwd=target, check=True)
+        print("ADOPTION_CLIENT_PERSISTED_ENTRY_PIPELINE_PASS")
+
         print("REPOSITORY_ADOPTION_SELFTEST_PASS")
 
 

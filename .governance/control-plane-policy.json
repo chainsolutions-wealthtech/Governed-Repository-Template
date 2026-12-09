@@ -124,7 +124,8 @@
     "scripts/gacr_owner_alias.py",
     "scripts/gacr_owner_role.py",
     "scripts/test_gacr_owner_alias.py",
-    "scripts/test_gacr_owner_role.py"
+    "scripts/test_gacr_owner_role.py",
+    "scripts/test_first_touch_expected_field_registry.py"
   ],
   "current_role": "CENTRAL_GOVERNANCE_CONTROL_PLANE",
   "executor": {

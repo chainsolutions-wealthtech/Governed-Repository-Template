@@ -16,6 +16,10 @@ def main():
         for original in (
             ".governance/control-plane-db/007_first_touch_field_block_gate.sql",
             ".governance/control-plane-state/first-touch-field-block-gate-catalog.json",
+            ".governance/control-plane-db/008_gscc_observable_entry_pipeline.sql",
+            ".governance/control-plane-db/009_gscc_post_q1_gate_route.sql",
+            ".governance/control-plane-db/010_gscc_arrival_session_identity.sql",
+            ".governance/control-plane-state/first-touch-entry-contract.json",
         ):
             assert (root / original).read_bytes() == (portable / Path(original).name).read_bytes(), original
     else:
