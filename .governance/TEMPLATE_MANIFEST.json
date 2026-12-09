@@ -96,6 +96,13 @@
       ".github/workflows/gscc-observable-arrival.yml",
       "scripts/gscc/admission.py",
       "scripts/test_gscc_admission.py",
+      "scripts/gse/__init__.py",
+      "scripts/gse/session_state_engine.py",
+      "tests/gse/test_session_state_engine.py",
+      "scripts/gscc/gse_projection.py",
+      "scripts/gscc/admission_access_policy.py",
+      "scripts/test_gscc_admission_access_policy.py",
+      "tests/test_gscc_core.py",
       ".github/workflows/gscc-admission-gate.yml",
       "scripts/gscc/capability_projection.py",
       "scripts/gscc_function_exposure_gate.py",
@@ -242,7 +249,8 @@
       "scripts/test_master_documentation_integrity.py",
       "scripts/test_case1_closure_integrity.py",
       "scripts/test_governance_model_integrity.py",
-      "scripts/test_gacr_dispatch_namespace_alignment.py"
+      "scripts/test_gacr_dispatch_namespace_alignment.py",
+      "scripts/test_gscc_gse_gacr_realignment_matrix.py"
     ],
     "local_entry_ui": [
       ".github/ISSUE_TEMPLATE/governed-local-entry.yml"

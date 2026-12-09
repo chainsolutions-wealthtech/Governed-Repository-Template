@@ -118,7 +118,8 @@
     "scripts/test_master_documentation_integrity.py",
     "scripts/test_case1_closure_integrity.py",
     "scripts/test_governance_model_integrity.py",
-    "scripts/test_gacr_dispatch_namespace_alignment.py"
+    "scripts/test_gacr_dispatch_namespace_alignment.py",
+    "scripts/test_gscc_gse_gacr_realignment_matrix.py"
   ],
   "current_role": "CENTRAL_GOVERNANCE_CONTROL_PLANE",
   "executor": {

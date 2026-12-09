@@ -77,6 +77,40 @@ def main() -> None:
             raise SystemExit("ADOPTION_SELFTEST_FAILED: state reports overwrite")
 
         subprocess.run([sys.executable, "scripts/validate_governance.py"], cwd=target, check=True)
+        # Test the actual adopted client, not the source checkout. These pure
+        # runtime components must work without central state or durable GACR.
+        for relative in (
+            "scripts/gse/__init__.py",
+            "scripts/gse/session_state_engine.py",
+            "tests/gse/test_session_state_engine.py",
+            "scripts/gscc/gse_projection.py",
+            "scripts/gscc/admission_access_policy.py",
+            "scripts/test_gscc_admission_access_policy.py",
+            "tests/test_gscc_core.py",
+        ):
+            if not (target / relative).is_file():
+                raise SystemExit("ADOPTION_SELFTEST_FAILED: portable GSCC/GSE path missing: " + relative)
+        for relative in (
+            "tests/gse/test_session_state_engine.py",
+            "tests/test_gscc_core.py",
+            "scripts/test_gscc_admission_access_policy.py",
+        ):
+            subprocess.run([sys.executable, "-E", "-s", "-B", relative], cwd=target, check=True)
+        # Q10 logical state construction must not depend on Q2 durable binding.
+        # A projection is never evidence of admission or a mutation grant.
+        probe = (
+            "from scripts.gscc import apply_session_event; "
+            "r=apply_session_event(None, identity_id='fixture-logical', "
+            "event_type='SESSION_ATTACH', observed_at='2026-01-01T00:00:00Z', "
+            "repository='example/client'); "
+            "assert r['gacr_required'] is False; "
+            "assert r['authority_granted'] is False; "
+            "assert r['session_twin']['identity']['session_identity']=='fixture-logical'; "
+            "assert r['session_twin']['identity']['claim'] is None"
+        )
+        subprocess.run([sys.executable, "-E", "-s", "-B", "-c", probe], cwd=target, check=True)
+        print("ADOPTION_CLIENT_GSCC_GSE_PORTABILITY_PASS")
+
         print("REPOSITORY_ADOPTION_SELFTEST_PASS")
 
 
