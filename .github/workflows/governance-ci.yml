@@ -56,8 +56,13 @@ jobs:
 
       - name: Test two-door GitHub-authenticated owner entry A-G
         run: |
-          python3 -m py_compile scripts/repository_entry_router.py scripts/test_direct_owner_entry.py scripts/gscc_entry_router.py
-          python3 scripts/test_direct_owner_entry.py
+          python3 -m py_compile scripts/repository_entry_router.py scripts/gscc_entry_router.py
+          if [ -f .template-source ]; then
+            python3 -m py_compile scripts/test_direct_owner_entry.py
+            python3 scripts/test_direct_owner_entry.py
+          else
+            echo "DIRECT_OWNER_SOURCE_FIXTURE_SKIP: client repository; client refusal tested by adoption selftest"
+          fi
 
       - name: Test LAB entry pool GACR binding, post-F1 free choice and owner bootstrap
         run: |

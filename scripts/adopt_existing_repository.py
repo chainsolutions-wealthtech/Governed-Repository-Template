@@ -24,6 +24,7 @@ CRITICAL_MACHINE_PATHS = {
     ".governance/infrastructure-intent.json",
     ".governance/connection-intent-policy.json",
     ".governance/entry-action-policy.json",
+    ".governance/repository-entry-gates.json",
     ".governance/repository-scope-policy.json",
 }
 
@@ -117,6 +118,15 @@ def render_text(data: bytes, replacements: dict[str, str]) -> bytes:
     return text.encode("utf-8")
 
 
+def render_template_path(relative: str, replacements: dict[str, str]) -> bytes:
+    rendered = render_text((SOURCE_ROOT / relative).read_bytes(), replacements)
+    if relative == ".governance/repository-entry-gates.json":
+        from repository_entry_router import prepare_client_entry_policy
+        doc = prepare_client_entry_policy(json.loads(rendered), replacements["REPOSITORY"])
+        return (json.dumps(doc, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    return rendered
+
+
 def safe_destination(target: Path, relative: str) -> Path:
     """Never traverse symlinks or non-directory parents during adoption."""
     path = Path(relative)
@@ -162,7 +172,7 @@ def plan(target: Path, replacements: dict[str, str]) -> dict:
     for relative in template_paths():
         source = SOURCE_ROOT / relative
         destination = safe_destination(target, relative)
-        rendered = render_text(source.read_bytes(), replacements)
+        rendered = render_template_path(relative, replacements)
         if not destination.exists():
             action = "ADD"
         else:
@@ -410,7 +420,7 @@ def main() -> None:
             if entry["action"] != "ADD":
                 continue
             relative = entry["path"]
-            rendered = render_text((SOURCE_ROOT / relative).read_bytes(), replacements)
+            rendered = render_template_path(relative, replacements)
             if sha256(rendered) != entry["source_sha256"]:
                 raise SystemExit("ADOPTION_HOLD_FOR_REVIEW: template changed during apply")
             create_only(stage, relative, rendered)

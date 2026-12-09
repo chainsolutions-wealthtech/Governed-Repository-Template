@@ -110,6 +110,40 @@ def main() -> None:
         )
         subprocess.run([sys.executable, "-E", "-s", "-B", "-c", probe], cwd=target, check=True)
         print("ADOPTION_CLIENT_GSCC_GSE_PORTABILITY_PASS")
+        # The adopted client owns its entry policy; source logins are not grants.
+        entry = json.loads((target / ".governance/repository-entry-gates.json").read_text(encoding="utf-8"))
+        assert entry["repository"] == "chainsolutions-wealthtech/existing-selftest"
+        assert entry["authenticated_owner_logins"] == []
+        for relative in ("00_GSCC_ENTRY.md", "00_DIRECT_OWNER_ENTRY.md"):
+            assert (target / relative).is_file(), relative
+        subprocess.run([sys.executable, "-E", "-s", "-B", "scripts/test_gscc_entry_router.py"], cwd=target, check=True)
+        route_doc = json.loads((target / ".governance/gscc-post-q1-router.json").read_text(encoding="utf-8"))
+        assert [x["gate"] for x in route_doc["sequence"]] == ["Q1", "Q3", "Q4", "Q5", "Q8", "Q9", "Q10_GSE", "Q2_GACR", "Q6", "Q7", "Q11", "Q12", "F1", "00_START_HERE.md"]
+        entry_probe = (
+            "import sys; sys.path.insert(0, 'scripts'); "
+            "from repository_entry_router import select_entry, DIRECT; "
+            "a=select_entry(); assert a['entry']=='GOVERNED' and not a['may_write']; "
+            "b=select_entry(DIRECT,'JE VIENS CODER',read_github=lambda p: {'login':'Wealthtechinnovations'}); "
+            "assert b['status']=='GITHUB_OWNER_NOT_AUTHORIZED' and not b['may_write']"
+        )
+        subprocess.run([sys.executable, "-E", "-s", "-B", "-c", entry_probe], cwd=target, check=True)
+        # Simulate a stale inherited policy in this disposable fixture only.
+        entry_path = target / ".governance/repository-entry-gates.json"
+        original_entry_bytes = entry_path.read_bytes()
+        entry["repository"] = "chainsolutions-wealthtech/Governed-Repository-Template"
+        entry["authenticated_owner_logins"] = ["Wealthtechinnovations"]
+        try:
+            entry_path.write_text(json.dumps(entry), encoding="utf-8")
+            stale_probe = (
+                "import sys; sys.path.insert(0, 'scripts'); "
+                "from repository_entry_router import select_entry, DIRECT; "
+                "d=select_entry(DIRECT,'JE VIENS CODER',read_github=lambda p: (_ for _ in ()).throw(AssertionError('unexpected API call'))); "
+                "assert d['status']=='LOCAL_REPOSITORY_BINDING_MISMATCH' and not d['may_write']"
+            )
+            subprocess.run([sys.executable, "-E", "-s", "-B", "-c", stale_probe], cwd=target, check=True)
+        finally:
+            entry_path.write_bytes(original_entry_bytes)
+        print("ADOPTION_CLIENT_ENTRY_AUTHORITY_ISOLATION_PASS")
 
         print("REPOSITORY_ADOPTION_SELFTEST_PASS")
 

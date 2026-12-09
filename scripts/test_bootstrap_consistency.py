@@ -178,6 +178,12 @@ def main() -> None:
         relay_config = read_json(target, ".governance/agent-relay/config.json")
         portable_snapshot = read_json(target, ".governance/gscc/mcp-capability-snapshot.json")
 
+        entry_policy_path = target / ".governance/repository-entry-gates.json"
+        if entry_policy_path.exists():
+            entry_policy = read_json(target, ".governance/repository-entry-gates.json")
+            if entry_policy.get("repository") != TEST_REPOSITORY or entry_policy.get("authenticated_owner_logins") != []:
+                raise SystemExit("SELFTEST_FAILED: source entry authority inherited by client")
+
         checks = {
             "receipt_validation": receipt.get("validation") == "PASS",
             "receipt_subject": receipt.get("attestation_subject_sha") == INITIALIZATION_HEAD,
