@@ -523,8 +523,18 @@ def validate_control_plane(profile: dict, template_mode: bool) -> None:
         "scripts/control_plane_github_secret_metadata.py",
         "scripts/test_control_plane_github_secret_metadata.py",
     }
+    # Retain the historical required boundary and reconcile additional source-only
+    # declarations from the versioned distribution manifest. A parent directory
+    # exclusion already covers its descendants; do not require redundant paths.
+    manifest = load(".governance/TEMPLATE_MANIFEST.json")
+    declared = (manifest.get("categories") or {}).get("control_plane_source_only", [])
+    if not isinstance(declared, list) or any(not isinstance(path, str) or not path for path in declared):
+        fail("manifest source-only category must contain paths")
+    for relative in sorted(declared, key=lambda path: (path.count("/"), path)):
+        if not any(relative == parent or relative.startswith(parent.rstrip("/") + "/") for parent in expected_source_only):
+            expected_source_only.add(relative)
     if set(policy.get("source_only_paths") or []) != expected_source_only:
-        fail("control plane source-only path contract is invalid")
+        fail("control plane source-only path contract is invalid or not reconciled with template manifest")
 
     principles = set(policy.get("principles") or [])
     required_principles = {

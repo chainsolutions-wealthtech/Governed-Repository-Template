@@ -19,18 +19,20 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
 
-        # Historical live overlay regression for comment 6009181746.
-        out=root/"packet-observed.json"
-        packet=mod.build_packet(OBS,out)
-        assert packet["expected_observation_count"] == packet["canonical_field_count"]
-        assert packet["canonical_field_count"] >= 60
-        assert packet["complete_accounting"] is True
-        assert packet["silent_missing_count"] == 0
-        assert packet["live_value_count"] > 20
-        assert packet["explicit_unavailable_count"] >= 2
-        assert packet["reference_inventory_evaluated"] is False
-        assert packet["reference_inventory_is_gate_input"] is False
-        assert packet["unknown_count"] >= 1
+        is_source = (ROOT / ".template-source").is_file()
+        if is_source:
+            # Historical live overlay regression for comment 6009181746.
+            out=root/"packet-observed.json"
+            packet=mod.build_packet(OBS,out)
+            assert packet["expected_observation_count"] == packet["canonical_field_count"]
+            assert packet["canonical_field_count"] >= 60
+            assert packet["complete_accounting"] is True
+            assert packet["silent_missing_count"] == 0
+            assert packet["live_value_count"] > 20
+            assert packet["explicit_unavailable_count"] >= 2
+            assert packet["reference_inventory_evaluated"] is False
+            assert packet["reference_inventory_is_gate_input"] is False
+            assert packet["unknown_count"] >= 1
 
         # Generic runtime path: consume the First Touch JSON directly.
         capture={
@@ -86,6 +88,9 @@ def main():
         assert generic["total_accounted_items"] > generic["expected_observation_count"]
         assert generic["live_value_count"] >= 5
 
+        if not is_source:
+            packet = generic
+            assert not OBS.exists(), "central live observation leaked into client"
         print("FIRST_TOUCH_CONNECTION_COMPLETENESS_TEST_PASS")
         print(f"CANONICAL_FIELDS={packet['canonical_field_count']}")
         print(f"LIVE_VALUES={packet['live_value_count']}")

@@ -164,6 +164,7 @@ def main() -> None:
             env=env,
         )
         run(target, "scripts/validate_governance.py", "--bootstrap-attestation", env=env)
+        run(target, "-E", "-s", "-B", "scripts/test_first_touch_field_block_gate.py", env=env)
 
         receipt = read_json(target, ".governance/bootstrap-receipt.json")
         state = read_json(target, ".governance/bootstrap-state.json")
@@ -177,6 +178,12 @@ def main() -> None:
         intent_policy = read_json(target, ".governance/connection-intent-policy.json")
         relay_config = read_json(target, ".governance/agent-relay/config.json")
         portable_snapshot = read_json(target, ".governance/gscc/mcp-capability-snapshot.json")
+
+        entry_policy_path = target / ".governance/repository-entry-gates.json"
+        if entry_policy_path.exists():
+            entry_policy = read_json(target, ".governance/repository-entry-gates.json")
+            if entry_policy.get("repository") != TEST_REPOSITORY or entry_policy.get("authenticated_owner_logins") != []:
+                raise SystemExit("SELFTEST_FAILED: source entry authority inherited by client")
 
         checks = {
             "receipt_validation": receipt.get("validation") == "PASS",

@@ -10,7 +10,7 @@ from pathlib import Path
 from gscc.first_touch_store import find_identity, register_first_touch
 
 ROOT=Path(__file__).resolve().parents[1]
-CONTRACT=ROOT/".governance"/"control-plane-state"/"first-touch-entry-contract.json"
+CONTRACT=(ROOT/".governance"/"control-plane-state" if (ROOT/".template-source").is_file() else ROOT/".governance"/"gscc"/"entry-assets")/"first-touch-entry-contract.json"
 
 def rank(s:str)->int:
     return {"EMPTY":0,"UNAVAILABLE":0,"PARTIAL":1,"PRESENT":2,"SUFFICIENT":3,"VERIFIED":4,"STALE":1,"CONFLICTING":1}.get(s,0)

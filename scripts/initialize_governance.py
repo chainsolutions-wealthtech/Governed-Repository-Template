@@ -59,6 +59,15 @@ def main() -> None:
         if path.is_file():
             replace_in_file(path, mapping)
 
+    # A generated client must not inherit the source's privileged login list.
+    entry_policy_path = ROOT / ".governance" / "repository-entry-gates.json"
+    if (ROOT / ".template-source").is_file() and entry_policy_path.is_file():
+        from repository_entry_router import prepare_client_entry_policy
+        entry_policy = prepare_client_entry_policy(
+            json.loads(entry_policy_path.read_text(encoding="utf-8")), args.repository
+        )
+        entry_policy_path.write_text(json.dumps(entry_policy, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
     profile_path = ROOT / ".governance" / "profile.json"
     profile = json.loads(profile_path.read_text(encoding="utf-8"))
     profile.update({

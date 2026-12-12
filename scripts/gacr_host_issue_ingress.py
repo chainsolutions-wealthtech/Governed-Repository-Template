@@ -8,8 +8,6 @@ import sys
 from pathlib import Path
 
 import gacr_continuity_coordination as continuity_coordination
-from gacr_owner_alias import assign_owner_alias
-from gacr_owner_role import assign_owner_role
 from gscc_gacr.issue_control_bridge import (
     DISPATCHES_PATH,
     apply_host_control_event,
@@ -651,6 +649,7 @@ def process(payload: dict, repository: str) -> dict:
             raise ValueError("OWNER_ROLE_SOURCE_REPOSITORY_ONLY")
         if repository != "chainsolutions-wealthtech/Governed-Repository-Template":
             raise ValueError("OWNER_ROLE_REPOSITORY_MISMATCH")
+        from gacr_owner_role import assign_owner_role  # source-only authority
         state = continuity_coordination.read_json(
             continuity_coordination.STATE_PATH, continuity_coordination.default_state()
         )
@@ -673,6 +672,7 @@ def process(payload: dict, repository: str) -> dict:
             raise ValueError("OWNER_ALIAS_SOURCE_REPOSITORY_ONLY")
         if repository != "chainsolutions-wealthtech/Governed-Repository-Template":
             raise ValueError("OWNER_ALIAS_REPOSITORY_MISMATCH")
+        from gacr_owner_alias import assign_owner_alias  # source-only authority
         state = continuity_coordination.read_json(
             continuity_coordination.STATE_PATH, continuity_coordination.default_state()
         )

@@ -20,7 +20,7 @@ def install_all(path:Path):
     try:
         install_schema(conn)
         for name in ("008_gscc_observable_entry_pipeline.sql","009_gscc_post_q1_gate_route.sql"):
-            conn.executescript((ROOT/".governance"/"control-plane-db"/name).read_text(encoding="utf-8"))
+            conn.executescript(((ROOT/".governance"/"control-plane-db" if (ROOT/".template-source").is_file() else ROOT/".governance"/"gscc"/"entry-assets")/name).read_text(encoding="utf-8"))
         conn.commit()
     finally:
         conn.close()
