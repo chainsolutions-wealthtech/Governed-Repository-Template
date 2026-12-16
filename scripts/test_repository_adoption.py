@@ -329,7 +329,8 @@ assert 'gacr_owner_role' not in sys.modules
         # policy, not the current absence of a file, decides applicability.
         import re
         workflow = (ROOT / ".github/workflows/governance-ci.yml").read_text(encoding="utf-8")
-        references = set(re.findall(r"(?:scripts|tests)/[A-Za-z0-9_./-]+\\.py", workflow))
+        references = set(re.findall(r"(?:scripts|tests)/[A-Za-z0-9_./-]+\.py", workflow))
+        assert len(references) >= 160, "CI reference scan unexpectedly empty or incomplete"
         for relative in sorted(references):
             if any(relative == parent or relative.startswith(parent.rstrip("/") + "/") for parent in reserved):
                 continue
@@ -344,7 +345,7 @@ assert 'gacr_owner_role' not in sys.modules
         assert len(assets["assets"]) == 9
         for item in assets["assets"]:
             data = (target / item["path"]).read_bytes()
-            assert hashlib.sha1(f"blob {len(data)}\\0".encode() + data).hexdigest() == item["source_blob"], item
+            assert hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest() == item["source_blob"], item
         projection = json.loads((target / ".governance/agent-reconstruction-skeleton.json").read_text(encoding="utf-8"))
         assert projection["canonical_sources"]["sessions"] == ".governance/sessions/sessions.json"
         assert projection["canonical_sources"]["claims"] == ".governance/work/claims.json"

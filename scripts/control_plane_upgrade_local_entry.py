@@ -36,6 +36,57 @@ def target_text(token,target,path):
     if not obj:return None
     return base64.b64decode(obj["content"]).decode("utf-8")
 
+def select_static_upgrade_paths(legacy_paths, root=ROOT):
+    """Reuse the existing manifest and policy; never sync mutable stores."""
+    manifest = json.loads((root / ".governance/TEMPLATE_MANIFEST.json").read_text(encoding="utf-8"))
+    policy = json.loads((root / ".governance/control-plane-policy.json").read_text(encoding="utf-8"))
+    categories = manifest["categories"]
+    excluded = set(policy.get("source_only_paths", []))
+    def source_only(path):
+        return any(path == p.rstrip("/") or path.startswith(p.rstrip("/") + "/") for p in excluded)
+    if any(not source_only(path) for path in categories.get("control_plane_source_only", [])):
+        raise ValueError("UPGRADE_MANIFEST_SOURCE_ONLY_CONFLICT")
+    candidates = list(legacy_paths) + categories.get("automation", []) + categories.get("schemas", [])
+    candidates += [p for p in categories.get("machine_governance", []) if p.startswith(".governance/gscc/entry-assets/")]
+    protected = set(policy["client_upgrade_contract"]["preserve_mutable_paths"])
+    protected.update({".governance/repository-entry-gates.json", ".governance/agent-relay/gscc-admission-access-policy.json"})
+    selected = []
+    for path in dict.fromkeys(candidates):
+        if not isinstance(path, str) or Path(path).is_absolute() or any(part in {"..", ".git"} for part in Path(path).parts):
+            raise ValueError("UPGRADE_UNSAFE_STATIC_PATH")
+        if source_only(path) or path in protected:
+            continue
+        if not (root / path).is_file():
+            raise ValueError("UPGRADE_STATIC_DEPENDENCY_MISSING:" + path)
+        selected.append(path)
+    return selected
+
+
+def preserve_or_initialize_bound_json(existing, source, target, path):
+    """Never reinitialize an existing client binding, even on a retry."""
+    if existing is not None:
+        doc = json.loads(existing)
+        if not isinstance(doc, dict) or doc.get("repository") != target:
+            raise ValueError("UPGRADE_CLIENT_BINDING_MISMATCH:" + path)
+        return existing
+    doc = copy.deepcopy(source)
+    doc["repository"] = target
+    return json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
+
+
+def entry_policy_for_upgrade(existing, source, target):
+    if existing is not None:
+        doc = json.loads(existing)
+        if doc.get("schema") != "repository-entry-gates/v1" or doc.get("repository") != target:
+            raise ValueError("UPGRADE_ENTRY_POLICY_RECONCILIATION_REQUIRED")
+        logins = doc.get("authenticated_owner_logins")
+        if not isinstance(logins, list) or any(not isinstance(login, str) or not login for login in logins):
+            raise ValueError("UPGRADE_ENTRY_POLICY_INVALID")
+        return existing
+    from repository_entry_router import prepare_client_entry_policy
+    return json.dumps(prepare_client_entry_policy(source, target), ensure_ascii=False, indent=2) + "\n"
+
+
 def append_once(text,marker,addition):
     if marker in text:return text
     return text.rstrip()+"\n\n"+addition.strip()+"\n"
@@ -175,7 +226,21 @@ def main():
       "scripts/gscc_function_exposure_gate.py","scripts/test_gscc_function_exposure_gate.py",".github/workflows/gscc-function-exposure-gate.yml",
       "scripts/mcp_repository_discovery.py","scripts/control_plane_local_command.py","scripts/control_plane_local_start.py","scripts/control_plane_provision_mcp_credential.py","scripts/test_mcp_credential_provisioning.py","scripts/test_mcp_both_ssh_fallback.py","scripts/control_plane_upgrade_local_entry.py","scripts/test_upgrade_session_head_migration.py"
     ]
+    static_paths=select_static_upgrade_paths(static_paths)
     updates={p:(ROOT/p).read_text(encoding="utf-8") for p in static_paths}
+    # These are portable policies, never source owner authority or live state.
+    entry_path=".governance/repository-entry-gates.json"
+    updates[entry_path]=entry_policy_for_upgrade(target_text(token,target,entry_path), json.loads((ROOT/entry_path).read_text(encoding="utf-8")), target)
+    from gacr_agent_reconstruction import project_client_manifest
+    reconstruction_path=".governance/agent-reconstruction-skeleton.json"
+    updates[reconstruction_path]=json.dumps(project_client_manifest(json.loads((ROOT/reconstruction_path).read_text(encoding="utf-8"))), ensure_ascii=False, indent=2)+"\n"
+    access_policy_path=".governance/agent-relay/gscc-admission-access-policy.json"
+    existing_access_policy=target_text(token,target,access_policy_path)
+    updates[access_policy_path]=existing_access_policy if existing_access_policy is not None else (ROOT/access_policy_path).read_text(encoding="utf-8")
+    # New entry documents are additive; never replace customized client text.
+    for path in ("00_GSCC_ENTRY.md", "00_DIRECT_OWNER_ENTRY.md"):
+        if target_text(token,target,path) is None:
+            updates[path]=(ROOT/path).read_text(encoding="utf-8")
     source_capability_snapshot=json.loads((ROOT/".governance/control-plane-state/mcp-capability-snapshot.json").read_text(encoding="utf-8"))
     portable_capability_snapshot=build_portable_capability_projection(source_capability_snapshot)
     updates[".governance/gscc/mcp-capability-snapshot.json"]=json.dumps(portable_capability_snapshot,ensure_ascii=False,indent=2)+"\n"
@@ -186,32 +251,21 @@ def main():
     updates[".governance/control-plane-policy.json"]=json.dumps(control_plane_policy,ensure_ascii=False,indent=2)+"\n"
 
     existing_local=target_text(token,target,".governance/local-entry/state.json")
-    if existing_local:
-        local=json.loads(existing_local)
-    else:
-        local=json.loads((ROOT/".governance/local-entry/state.json").read_text(encoding="utf-8"))
-    local["repository"]=target
-    updates[".governance/local-entry/state.json"]=json.dumps(local,ensure_ascii=False,indent=2)+"\n"
+    local_path=".governance/local-entry/state.json"
+    updates[local_path]=preserve_or_initialize_bound_json(existing_local,json.loads((ROOT/local_path).read_text(encoding="utf-8")),target,local_path)
 
     profile=json.loads(target_text(token,target,".governance/profile.json"))
     source_profile=json.loads((ROOT/".governance/profile.json").read_text(encoding="utf-8"))
+    if profile.get("repository") != target or profile.get("template_source") is True:
+        raise ValueError("UPGRADE_CLIENT_PROFILE_BINDING_MISMATCH")
     for k in ["local_control_plane","first_agent_baseline","local_entry_head_guard","local_entry_state_external_to_canonical_truth"]:
-        profile.setdefault("policies",{})[k]=source_profile["policies"][k]
+        profile.setdefault("policies",{}).setdefault(k,source_profile["policies"][k])
     for k in ["local_governed_entry","first_agent_baseline_workflow","subsequent_agent_local_routing"]:
-        profile.setdefault("automation",{})[k]=source_profile["automation"][k]
+        profile.setdefault("automation",{}).setdefault(k,source_profile["automation"][k])
     updates[".governance/profile.json"]=json.dumps(profile,ensure_ascii=False,indent=2)+"\n"
 
-    mcp_binding=json.loads((ROOT/".governance/mcp-binding.json").read_text(encoding="utf-8"))
-    mcp_binding["repository"]=target
-    updates[".governance/mcp-binding.json"]=json.dumps(mcp_binding,ensure_ascii=False,indent=2)+"\n"
-
-    access_plan=json.loads((ROOT/".governance/access-plan.json").read_text(encoding="utf-8"))
-    access_plan["repository"]=target
-    updates[".governance/access-plan.json"]=json.dumps(access_plan,ensure_ascii=False,indent=2)+"\n"
-
-    workflow_model=json.loads((ROOT/".governance/workflow-model.json").read_text(encoding="utf-8"))
-    workflow_model["repository"]=target
-    updates[".governance/workflow-model.json"]=json.dumps(workflow_model,ensure_ascii=False,indent=2)+"\n"
+    for path in (".governance/mcp-binding.json", ".governance/access-plan.json", ".governance/workflow-model.json"):
+        updates[path]=preserve_or_initialize_bound_json(target_text(token,target,path),json.loads((ROOT/path).read_text(encoding="utf-8")),target,path)
 
     # GACR/GSCC ingress identities are repository-local runtime state. Start
     # from the portable Template contract, but preserve an explicitly bound
@@ -223,7 +277,7 @@ def main():
         existing_gacr_takeovers=(ROOT/".governance/agent-relay/takeovers.json").read_text(encoding="utf-8")
     updates[".governance/agent-relay/takeovers.json"]=existing_gacr_takeovers
 
-    for gacr_state_name in ["beacons.json","correlations.json","dispatches.json","forensics.json"]:
+    for gacr_state_name in ["beacons.json","correlations.json","dispatches.json","forensics.json","continuities.json"]:
         gacr_path=f".governance/agent-relay/{gacr_state_name}"
         existing_gacr_state=target_text(token,target,gacr_path)
         if existing_gacr_state is None:
@@ -254,6 +308,10 @@ def main():
       f"## Governance Automation V{version}\n\n- Governed client upgrade synchronized from the current Template manifest version.\n- Preserves client business state while refreshing the generic governance/runtime/test surface.\n- Client CI remains portable and source-only control-plane memory stays excluded."
     )
 
+    # No remote write (including blob creation) until exact HEAD is re-observed.
+    observed=gh(token,"GET",f"/repos/{target}/git/ref/heads/{branch}")["object"]["sha"]
+    if observed!=head:
+        raise SystemExit(f"HEAD_MOVED: expected={head} remote={observed}")
     entries=[]
     for path,text in updates.items():
         blob=gh(token,"POST",f"/repos/{target}/git/blobs",{"content":text,"encoding":"utf-8"})
