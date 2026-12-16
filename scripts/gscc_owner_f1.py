@@ -20,6 +20,7 @@ from typing import Any, Callable
 from gscc.admission import validate_access_grant
 from gscc.admission_harvester import github_get_json
 from gscc_session_runtime import _load_runtime, _route, _session_connection_values, now_iso
+from repository_entry_router import policy as load_entry_policy, verify_local_entry_binding, AuthFailed
 
 # Shared allowlist with the explicit Direct Owner entry; never a second owner registry.
 OWNER_POLICY_PATH = Path(__file__).resolve().parents[1] / ".governance" / "repository-entry-gates.json"
@@ -27,8 +28,22 @@ _OWNER_POLICY = json.loads(OWNER_POLICY_PATH.read_text(encoding="utf-8"))
 if _OWNER_POLICY.get("schema") != "repository-entry-gates/v1":
     raise ValueError("CANONICAL_OWNER_ALLOWLIST_REQUIRED")
 OWNER_LOGINS = frozenset(_OWNER_POLICY.get("authenticated_owner_logins") or [])
-if not OWNER_LOGINS:
-    raise ValueError("CANONICAL_OWNER_ALLOWLIST_EMPTY")
+# An empty client allowlist is a valid fail-closed configuration. It is not
+# an import error and must never inherit the source owners.
+def owner_logins_for_repository(repository: str, root: Path = OWNER_POLICY_PATH.parents[1]) -> frozenset[str]:
+    try:
+        doc = load_entry_policy(root / ".governance/repository-entry-gates.json")
+        verify_local_entry_binding(doc, root)
+    except (OSError, ValueError, AuthFailed):
+        return frozenset()
+    logins = doc.get("authenticated_owner_logins")
+    if doc.get("repository") != repository or not isinstance(logins, list):
+        return frozenset()
+    if any(not isinstance(login, str) or not login for login in logins):
+        return frozenset()
+    return frozenset(logins)
+
+
 OWNER_OPERATIONS = (
     "read", "review", "supervise", "intake", "plan", "create_branch",
     "create_file", "update_file", "create_pull_request", "review_pull_request",
@@ -87,7 +102,7 @@ def verify_owner_event(
     if not owner_created_issue and not explicitly_approved:
         raise ValueError("OWNER_F1_DELEGATED_ARRIVAL_REQUIRES_EXPLICIT_OWNER_APPROVAL")
     if not (
-        isinstance(login, str) and login in OWNER_LOGINS
+        isinstance(login, str) and login in owner_logins_for_repository(repository)
         and github_actor == login
         and sender.get("login") == login
         and sender.get("id") == actor_id
@@ -157,7 +172,7 @@ def issue_owner_grant(
         previous.get("repository") == admission.get("repository"),
         proof.get("status") == "VERIFIED",
         proof.get("repository") == admission.get("repository"),
-        proof.get("actor_login") in OWNER_LOGINS,
+        proof.get("actor_login") in owner_logins_for_repository(admission.get("repository")),
         proof.get("observed_head"),
     )):
         raise ValueError("OWNER_F1_CANONICAL_Q12_GRANT_AND_SESSION_REQUIRED")

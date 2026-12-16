@@ -492,8 +492,23 @@ jobs:
               f.write("gacr_session_id="+str(v.get("gacr_session_id"))+"\n")
           PY
 
+      - name: Observe repository-local F1 owner eligibility
+        id: owner_eligibility
+        if: ${{ steps.bind.outputs.state == 'READY_FOR_F1' }}
+        run: |
+          PYTHONPATH=scripts python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          from gscc_owner_f1 import owner_logins_for_repository
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          actor = os.environ["GITHUB_ACTOR"]
+          eligible = actor in owner_logins_for_repository(os.environ["GITHUB_REPOSITORY"]) and (event.get("issue") or {}).get("user", {}).get("login") == actor
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write("eligible=" + str(eligible).lower() + "\n")
+          PY
+
       - name: Auto-release verified GitHub owner F1 (no work claim)
-        if: ${{ steps.bind.outputs.state == 'READY_FOR_F1' && (github.actor == 'Wealthtechinnovations' || github.actor == 'Patricked-code') && github.event.issue.user.login == github.actor }}
+        if: ${{ steps.bind.outputs.state == 'READY_FOR_F1' && steps.owner_eligibility.outputs.eligible == 'true' }}
         id: owner_f1
         # Preserve per-arrival recovery evidence before failing the job.
         continue-on-error: true
@@ -779,7 +794,7 @@ jobs:
           retention-days: 30
 
   release:
-    if: ${{ github.event_name == 'issue_comment' && startsWith(github.event.issue.title, '[GSCC First Touch]') && (github.actor == 'Wealthtechinnovations' || github.actor == 'Patricked-code') && startsWith(github.event.comment.body, '/gscc-owner-f1-approve ') }}
+    if: ${{ github.event_name == 'issue_comment' && startsWith(github.event.issue.title, '[GSCC First Touch]') && startsWith(github.event.comment.body, '/gscc-owner-f1-approve ') }}
     permissions:
       contents: write
       actions: read
@@ -796,6 +811,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Reject actors outside the repository-local F1 owner policy
+        run: |
+          PYTHONPATH=scripts python3 - <<'PY'
+          import os
+          from gscc_owner_f1 import owner_logins_for_repository
+          if os.environ["GITHUB_ACTOR"] not in owner_logins_for_repository(os.environ["GITHUB_REPOSITORY"]):
+              raise SystemExit("OWNER_F1_LOCAL_POLICY_DENIED")
+          PY
 
       - name: Resolve this arrival state scope
         id: arrival_scope
