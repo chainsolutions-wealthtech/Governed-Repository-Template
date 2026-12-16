@@ -30,6 +30,9 @@ on:
       - ".governance/control-plane-db/009_gscc_post_q1_gate_route.sql"
       - ".governance/control-plane-db/010_gscc_arrival_session_identity.sql"
       - ".governance/control-plane-db/011_gscc_session_runtime.sql"
+      - ".governance/gscc/entry-assets/**"
+      - "scripts/gscc/admission_harvester.py"
+      - "scripts/gscc_q12_renewal.py"
       - "scripts/first_touch_connection_completeness.py"
       - "scripts/first_touch_field_block_gate.py"
       - "scripts/gscc/first_touch_handoff.py"
@@ -150,7 +153,8 @@ jobs:
                   "010_gscc_arrival_session_identity.sql",
                   "011_gscc_session_runtime.sql",
               ):
-                  conn.executescript((Path(".governance/control-plane-db")/name).read_text(encoding="utf-8"))
+                  schema_root = Path(".governance/control-plane-db") if Path(".template-source").is_file() else Path(".governance/gscc/entry-assets")
+                  conn.executescript((schema_root/name).read_text(encoding="utf-8"))
               conn.commit()
           finally:
               conn.close()
@@ -462,7 +466,11 @@ jobs:
           found=0
           for i in $(seq 1 30); do
             git fetch origin main >/dev/null 2>&1
-            if git show FETCH_HEAD:.governance/control-plane-state/gacr-sessions.json > "$RUNNER_TEMP/gacr-sessions.json" 2>/dev/null; then
+            session_path=.governance/sessions/sessions.json
+            if git cat-file -e FETCH_HEAD:.template-source 2>/dev/null; then
+              session_path=.governance/control-plane-state/gacr-sessions.json
+            fi
+            if git show "FETCH_HEAD:$session_path" > "$RUNNER_TEMP/gacr-sessions.json" 2>/dev/null; then
               if CONNECTION_REF="$connection_ref" RUNNER_TEMP="$RUNNER_TEMP" python3 -c 'import json,os,pathlib; d=json.loads(pathlib.Path(os.environ["RUNNER_TEMP"]).joinpath("gacr-sessions.json").read_text()); ref=os.environ["CONNECTION_REF"]; m=[s for s in d.get("sessions",[]) if s.get("connection_ref")==ref and s.get("status")=="ACTIVE" and (s.get("relay") or {}).get("state")=="ACTIVE"]; raise SystemExit(0 if len(m)==1 else 1)'; then
                 found=1
                 break
@@ -706,14 +714,22 @@ jobs:
           runtime_id="$(python3 -c 'import json,os,pathlib; print(json.loads(pathlib.Path(os.environ["RUNNER_TEMP"]).joinpath("q12-renewal-request.json").read_text())["runtime_id"])')"
           git fetch origin main
           current_head="$(git rev-parse FETCH_HEAD)"
-          for path in \
-              .governance/control-plane-state/gacr-sessions.json \
-              .governance/control-plane-state/gacr-dispatches.json \
-              .governance/control-plane-state/gacr-claims.json \
-              .governance/control-plane-state/tasks.json \
-              .governance/agent-relay/gscc-admission-access-policy.json; do
-            git show "FETCH_HEAD:$path" > "$RUNNER_TEMP/$(basename "$path")"
-          done
+          if git cat-file -e FETCH_HEAD:.template-source 2>/dev/null; then
+            session_path=.governance/control-plane-state/gacr-sessions.json
+            dispatch_path=.governance/control-plane-state/gacr-dispatches.json
+            claim_path=.governance/control-plane-state/gacr-claims.json
+            task_path=.governance/control-plane-state/tasks.json
+          else
+            session_path=.governance/sessions/sessions.json
+            dispatch_path=.governance/agent-relay/dispatches.json
+            claim_path=.governance/work/claims.json
+            task_path=.governance/work/work-items.json
+          fi
+          git show "FETCH_HEAD:$session_path" > "$RUNNER_TEMP/gacr-sessions.json"
+          git show "FETCH_HEAD:$dispatch_path" > "$RUNNER_TEMP/gacr-dispatches.json"
+          git show "FETCH_HEAD:$claim_path" > "$RUNNER_TEMP/gacr-claims.json"
+          git show "FETCH_HEAD:$task_path" > "$RUNNER_TEMP/tasks.json"
+          git show FETCH_HEAD:.governance/agent-relay/gscc-admission-access-policy.json > "$RUNNER_TEMP/gscc-admission-access-policy.json"
           python3 scripts/gscc_q12_renewal.py \
             --db "$RUNNER_TEMP/provider-first-touch-capture.sqlite" \
             --runtime-id "$runtime_id" \
@@ -836,7 +852,11 @@ jobs:
           current_head="$(git ls-remote --exit-code origin refs/heads/main | awk '{print $1}')"
           test -n "$current_head"
           git fetch origin main
-          git show FETCH_HEAD:.governance/control-plane-state/gacr-sessions.json > "$RUNNER_TEMP/gacr-sessions.json"
+          session_path=.governance/sessions/sessions.json
+          if git cat-file -e FETCH_HEAD:.template-source 2>/dev/null; then
+            session_path=.governance/control-plane-state/gacr-sessions.json
+          fi
+          git show "FETCH_HEAD:$session_path" > "$RUNNER_TEMP/gacr-sessions.json"
           python3 scripts/gscc_owner_f1.py \
             --db "$RUNNER_TEMP/provider-first-touch-capture.sqlite" \
             --runtime-id "$runtime_id" \

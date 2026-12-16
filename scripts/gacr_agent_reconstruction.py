@@ -24,7 +24,7 @@ def read_json(path: Path, default: Any) -> Any:
 
 def state_dir(root: Path) -> Path:
     source = root / ".governance" / "control-plane-state"
-    if (root / ".template-source").exists() or source.exists():
+    if (root / ".template-source").is_file():
         return source
     return root / ".governance" / "agent-relay"
 
@@ -272,14 +272,18 @@ def build_reconstruction(
     manifest = load_manifest(root)
     state = state_dir(root)
 
-    sessions_doc = read_json(state / "gacr-sessions.json", {"revision":0,"sessions":[]})
-    continuities_doc = read_json(state / "gacr-continuities.json", {"revision":0,"items":[]})
-    claims_doc = read_json(state / "gacr-claims.json", {"revision":0,"claims":[]})
-    dispatches_doc = read_json(state / "gacr-dispatches.json", {"revision":0,"items":[]})
-    takeovers_doc = read_json(state / "gacr-takeovers.json", {"revision":0,"items":[]})
-    forensics_doc = read_json(state / "gacr-forensics.json", {"revision":0,"items":[]})
-    beacons_doc = read_json(state / "gacr-beacons.json", {"revision":0,"items":[]})
-    correlations_doc = read_json(state / "gacr-correlations.json", {"revision":0,"items":[]})
+    template = (root / ".template-source").is_file()
+    prefix = "gacr-" if template else ""
+    sessions_path = state / "gacr-sessions.json" if template else root / ".governance/sessions/sessions.json"
+    claims_path = state / "gacr-claims.json" if template else root / ".governance/work/claims.json"
+    sessions_doc = read_json(sessions_path, {"revision":0,"sessions":[]})
+    continuities_doc = read_json(state / (prefix+"continuities.json"), {"revision":0,"items":[]})
+    claims_doc = read_json(claims_path, {"revision":0,"claims":[]})
+    dispatches_doc = read_json(state / (prefix+"dispatches.json"), {"revision":0,"items":[]})
+    takeovers_doc = read_json(state / (prefix+"takeovers.json"), {"revision":0,"items":[]})
+    forensics_doc = read_json(state / (prefix+"forensics.json"), {"revision":0,"items":[]})
+    beacons_doc = read_json(state / (prefix+"beacons.json"), {"revision":0,"items":[]})
+    correlations_doc = read_json(state / (prefix+"correlations.json"), {"revision":0,"items":[]})
     checkpoint_doc = read_json(state / "checkpoint.json", {})
     handoff_doc = read_json(state / "handoff.json", {})
 
