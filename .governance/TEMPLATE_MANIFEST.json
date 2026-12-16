@@ -158,7 +158,32 @@
       "scripts/gscc/capability_projection.py",
       "scripts/gscc_function_exposure_gate.py",
       "scripts/test_gscc_function_exposure_gate.py",
-      ".github/workflows/gscc-function-exposure-gate.yml"
+      ".github/workflows/gscc-function-exposure-gate.yml",
+      "scripts/gacr_agent_reconstruction.py",
+      "scripts/test_gacr_agent_reconstruction.py",
+      "scripts/gscc/admission_harvester.py",
+      "scripts/gscc_session_runtime.py",
+      "scripts/test_gscc_per_arrival_identity_session_runtime.py",
+      "scripts/test_gscc_new_candidate_alias.py",
+      "scripts/gscc_owner_f1.py",
+      "scripts/test_gscc_owner_f1.py",
+      "scripts/gscc_q12_renewal.py",
+      "scripts/test_gscc_q12_renewal.py",
+      "scripts/test_gscc_admission_harvester.py",
+      "scripts/test_gscc_admission_harvester_import_parity.py",
+      "scripts/test_gscc_issue_control_bridge.py",
+      "scripts/test_gscc_full_admission_qualification.py",
+      "scripts/test_chatgpt_github_surface_instrumentation.py",
+      "scripts/chatgpt_github_surface_instrumentation.py",
+      "scripts/governed_github_read_connector.py",
+      "scripts/provider_first_touch_ingress.py",
+      "scripts/provider_first_touch_repository_enrichment.py",
+      "scripts/provider_first_touch_evidence.py",
+      "scripts/test_provider_first_touch_ingress.py",
+      "scripts/test_provider_first_touch_repository_enrichment.py",
+      "scripts/test_provider_first_tool_hook.py",
+      "scripts/test_governed_github_read_connector.py",
+      ".github/workflows/gscc-provider-first-touch-ingress.yml"
     ],
     "machine_governance": [
       ".governance/gscc/entry-assets/008_gscc_observable_entry_pipeline.sql",
@@ -198,7 +223,10 @@
       ".governance/gscc/entry-assets/011_gscc_session_runtime.sql",
       ".governance/gscc/entry-assets/012_gscc_q12_renewal.sql",
       ".governance/gscc/entry-assets/chatgpt-github-tool-schema-snapshot.json",
-      ".governance/gscc/entry-assets/PROVENANCE.json"
+      ".governance/gscc/entry-assets/PROVENANCE.json",
+      ".governance/agent-reconstruction-skeleton.json",
+      ".governance/agent-relay/continuities.json",
+      ".governance/agent-relay/gscc-admission-access-policy.json"
     ],
     "coordination_docs": [
       "docs/AUTOMATION.md",
@@ -324,7 +352,11 @@
       "scripts/governed_hold_review.py",
       "scripts/test_governed_hold_review.py",
       "scripts/governed_plan_reconciliation.py",
-      "scripts/test_governed_plan_reconciliation.py"
+      "scripts/test_governed_plan_reconciliation.py",
+      "00_LAB_ENTRY.md",
+      "scripts/lab_entry_bootstrap.py",
+      "scripts/test_lab_entry_bootstrap.py",
+      ".github/workflows/lab-entry.yml"
     ],
     "local_entry_ui": [
       ".github/ISSUE_TEMPLATE/governed-local-entry.yml"

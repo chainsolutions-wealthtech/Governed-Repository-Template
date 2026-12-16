@@ -129,7 +129,11 @@
     "scripts/governed_hold_review.py",
     "scripts/test_governed_hold_review.py",
     "scripts/governed_plan_reconciliation.py",
-    "scripts/test_governed_plan_reconciliation.py"
+    "scripts/test_governed_plan_reconciliation.py",
+    "00_LAB_ENTRY.md",
+    "scripts/lab_entry_bootstrap.py",
+    "scripts/test_lab_entry_bootstrap.py",
+    ".github/workflows/lab-entry.yml"
   ],
   "current_role": "CENTRAL_GOVERNANCE_CONTROL_PLANE",
   "executor": {

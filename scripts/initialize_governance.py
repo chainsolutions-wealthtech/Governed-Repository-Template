@@ -68,6 +68,12 @@ def main() -> None:
         )
         entry_policy_path.write_text(json.dumps(entry_policy, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+    reconstruction_path = ROOT / ".governance/agent-reconstruction-skeleton.json"
+    if (ROOT / ".template-source").is_file() and reconstruction_path.is_file():
+        from gacr_agent_reconstruction import project_client_manifest
+        reconstruction = project_client_manifest(json.loads(reconstruction_path.read_text(encoding="utf-8")))
+        reconstruction_path.write_text(json.dumps(reconstruction, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
     profile_path = ROOT / ".governance" / "profile.json"
     profile = json.loads(profile_path.read_text(encoding="utf-8"))
     profile.update({

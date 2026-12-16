@@ -72,8 +72,12 @@ jobs:
 
       - name: Test LAB entry pool GACR binding, post-F1 free choice and owner bootstrap
         run: |
-          python3 -m py_compile scripts/lab_entry_bootstrap.py scripts/test_lab_entry_bootstrap.py
-          python3 scripts/test_lab_entry_bootstrap.py
+          if [ -f .template-source ]; then
+            python3 -m py_compile scripts/lab_entry_bootstrap.py scripts/test_lab_entry_bootstrap.py
+            python3 scripts/test_lab_entry_bootstrap.py
+          else
+            echo "LAB_CENTRAL_POOL_SOURCE_ONLY_SKIP: governed target client"
+          fi
 
       - name: Test persisted GSCC entry pipeline to Q1
         run: python3 scripts/test_gscc_persisted_entry_pipeline.py

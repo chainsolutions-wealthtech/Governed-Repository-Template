@@ -325,6 +325,52 @@ assert 'gacr_owner_role' not in sys.modules
             subprocess.run([sys.executable, "-E", "-s", "-B", relative], cwd=target, check=True)
         print("ADOPTION_CLIENT_PERSISTED_ENTRY_PIPELINE_PASS")
 
+        # Complete closure of the distributed CI references. The source-only
+        # policy, not the current absence of a file, decides applicability.
+        import re
+        workflow = (ROOT / ".github/workflows/governance-ci.yml").read_text(encoding="utf-8")
+        references = set(re.findall(r"(?:scripts|tests)/[A-Za-z0-9_./-]+\\.py", workflow))
+        for relative in sorted(references):
+            if any(relative == parent or relative.startswith(parent.rstrip("/") + "/") for parent in reserved):
+                continue
+            assert (target / relative).is_file(), "portable CI dependency missing: " + relative
+        print("ADOPTION_CLIENT_CI_REFERENCE_CLOSURE_PASS", len(references))
+
+        # Verify the exact static payloads and exercise the real distributed
+        # session/control code, with isolated fixtures and no live admission.
+        import hashlib
+        assets = json.loads((target / ".governance/gscc/entry-assets/PROVENANCE.json").read_text(encoding="utf-8"))
+        assert assets["role"] == "STATIC_RUNTIME_CONTRACTS_ONLY"
+        assert len(assets["assets"]) == 9
+        for item in assets["assets"]:
+            data = (target / item["path"]).read_bytes()
+            assert hashlib.sha1(f"blob {len(data)}\\0".encode() + data).hexdigest() == item["source_blob"], item
+        projection = json.loads((target / ".governance/agent-reconstruction-skeleton.json").read_text(encoding="utf-8"))
+        assert projection["canonical_sources"]["sessions"] == ".governance/sessions/sessions.json"
+        assert projection["canonical_sources"]["claims"] == ".governance/work/claims.json"
+        assert projection["canonical_sources"]["checkpoint"] is None
+        assert projection["grants_mutation_authority"] is False
+        for relative in (
+            "scripts/test_gscc_issue_control_bridge.py",
+            "scripts/test_gscc_per_arrival_identity_session_runtime.py",
+            "scripts/test_gscc_new_candidate_alias.py",
+            "scripts/test_gscc_owner_f1.py",
+            "scripts/test_gscc_q12_renewal.py",
+            "scripts/test_gscc_admission_harvester.py",
+            "scripts/test_gscc_admission_harvester_import_parity.py",
+            "scripts/test_gscc_full_admission_qualification.py",
+            "scripts/test_gacr_agent_reconstruction.py",
+            "scripts/test_provider_first_touch_ingress.py",
+            "scripts/test_provider_first_touch_repository_enrichment.py",
+            "scripts/test_provider_first_tool_hook.py",
+            "scripts/test_governed_github_read_connector.py",
+            "scripts/test_chatgpt_github_surface_instrumentation.py",
+        ):
+            subprocess.run([sys.executable, "-E", "-s", "-B", relative], cwd=target, check=True)
+        assert not (target / ".governance/control-plane-state").exists()
+        assert not (target / ".governance/control-plane-db").exists()
+        print("ADOPTION_CLIENT_GSCC_FULL_RUNTIME_PORTABILITY_PASS")
+
         # Preserve provider autodiscovery and reject historic central transitions.
         for relative in (
             "scripts/governed_hold_review.py",

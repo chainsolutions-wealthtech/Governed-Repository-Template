@@ -29,6 +29,24 @@ def state_dir(root: Path) -> Path:
     return root / ".governance" / "agent-relay"
 
 
+def project_client_manifest(value: dict) -> dict:
+    """Retain the read-only contract while binding every source to the client."""
+    result = json.loads(json.dumps(value))
+    if result.get("schema") != "agent-reconstruction-skeleton/v1" or result.get("projection_only") is not True:
+        raise ValueError("RECONSTRUCTION_SKELETON_SCHEMA_INVALID")
+    sources = result["canonical_sources"]
+    sources.update({
+        "sessions": ".governance/sessions/sessions.json",
+        "claims": ".governance/work/claims.json",
+        **{name: f".governance/agent-relay/{name}.json" for name in ("continuities", "dispatches", "takeovers", "forensics", "beacons", "correlations")},
+        "checkpoint": None, "handoff": None,
+    })
+    for stage in result["stages"]:
+        if stage.get("id") == "CLAIM_ACTIVATION_AND_EXECUTION":
+            stage["authority"] = sources["claims"]
+    return result
+
+
 def load_manifest(root: Path) -> dict:
     path = root / ".governance" / "agent-reconstruction-skeleton.json"
     if not path.exists():
@@ -38,7 +56,7 @@ def load_manifest(root: Path) -> dict:
         raise ValueError("RECONSTRUCTION_SKELETON_SCHEMA_INVALID")
     if value.get("projection_only") is not True:
         raise ValueError("RECONSTRUCTION_SKELETON_MUST_BE_PROJECTION_ONLY")
-    return value
+    return value if (root / ".template-source").is_file() else project_client_manifest(value)
 
 
 def _logical_id(session: dict) -> str | None:

@@ -134,6 +134,10 @@ def render_template_path(relative: str, replacements: dict[str, str]) -> bytes:
         from repository_entry_router import prepare_client_entry_policy
         doc = prepare_client_entry_policy(json.loads(rendered), replacements["REPOSITORY"])
         return (json.dumps(doc, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    if relative == ".governance/agent-reconstruction-skeleton.json":
+        from gacr_agent_reconstruction import project_client_manifest
+        doc = project_client_manifest(json.loads(rendered))
+        return (json.dumps(doc, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     return rendered
 
 
