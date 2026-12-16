@@ -12,13 +12,14 @@ from gscc.admission_harvester import (
     DEFAULT_SESSIONS, DEFAULT_CLAIMS, DEFAULT_TASKS,
 )
 from gscc.first_touch_store import project_to_gse
+from first_touch_field_block_gate import DB_ROOT
 from gscc_post_q1_gate_router import route_gate
 from gscc_gacr.issue_control_bridge import apply_host_control_event
 from gscc_gacr.admission_gse_projection import project_pre_gacr_admission_gse_state
 from gacr_continuity_coordination import default_state as default_continuity_state, resolve_logical_agent_alias_docs
 
 ROOT=Path(__file__).resolve().parents[1]
-MIGRATION=(ROOT/".governance"/"control-plane-db" if (ROOT/".template-source").is_file() else ROOT/".governance"/"gscc"/"entry-assets")/"011_gscc_session_runtime.sql"
+MIGRATION=DB_ROOT/"011_gscc_session_runtime.sql"
 TEMPLATE_SOURCE=(ROOT/".template-source").is_file()
 CONTINUITY_STATE=ROOT/(".governance/control-plane-state/gacr-continuities.json" if TEMPLATE_SOURCE else ".governance/agent-relay/continuities.json")
 SESSIONS_STATE=DEFAULT_SESSIONS

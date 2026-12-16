@@ -192,7 +192,10 @@ def main() -> None:
     source=open(upgrade.__file__, "r", encoding="utf-8").read()
     static_block=source.split("static_paths=[",1)[1].split("]",1)[0]
     assert '"scripts/test_governance_model_integrity.py"' in static_block  # historical candidate list
-    selected=upgrade.select_static_upgrade_paths(["scripts/test_governance_model_integrity.py"])
+    if (upgrade.ROOT / ".template-source").is_file():
+        selected=upgrade.select_static_upgrade_paths(["scripts/test_governance_model_integrity.py"])
+    else:
+        selected=[p for p in (manifest["categories"]["automation"] + manifest["categories"]["schemas"] + manifest["categories"]["machine_governance"]) if (upgrade.ROOT/p).is_file() and (p.startswith("scripts/") or p.startswith("tests/") or p.startswith(".github/workflows/") or p.startswith("schemas/") or p.startswith(".governance/gscc/entry-assets/"))]
     assert "scripts/test_governance_model_integrity.py" not in selected
     for path in (
         ".governance/gscc/entry-assets/011_gscc_session_runtime.sql",

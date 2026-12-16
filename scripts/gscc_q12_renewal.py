@@ -18,13 +18,14 @@ from gscc.admission_harvester import (
 )
 from gscc_gacr.issue_control_bridge import canonical_control_evidence
 from gscc_session_runtime import _load_runtime, _packet, _session_connection_values, ROOT
+from first_touch_field_block_gate import DB_ROOT
 
 SESSIONS = DEFAULT_SESSIONS
 DISPATCHES = DEFAULT_DISPATCHES
 CLAIMS = DEFAULT_CLAIMS
 TASKS = DEFAULT_TASKS
 POLICY = ROOT / ".governance/agent-relay/gscc-admission-access-policy.json"
-MIGRATION = (ROOT / ".governance/control-plane-db" if (ROOT / ".template-source").is_file() else ROOT / "schemas/gscc-runtime") / "012_gscc_q12_renewal.sql"
+MIGRATION = DB_ROOT / "012_gscc_q12_renewal.sql"
 DOCUMENTS = checkout_governance_documents()
 
 

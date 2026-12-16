@@ -346,6 +346,8 @@ assert 'gacr_owner_role' not in sys.modules
         for item in assets["assets"]:
             data = (target / item["path"]).read_bytes()
             assert hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest() == item["source_blob"], item
+            if (ROOT / ".template-source").is_file():
+                assert (ROOT / item["source_path"]).read_bytes() == data, "portable asset drift: " + item["path"]
         projection = json.loads((target / ".governance/agent-reconstruction-skeleton.json").read_text(encoding="utf-8"))
         assert projection["canonical_sources"]["sessions"] == ".governance/sessions/sessions.json"
         assert projection["canonical_sources"]["claims"] == ".governance/work/claims.json"
@@ -366,6 +368,7 @@ assert 'gacr_owner_role' not in sys.modules
             "scripts/test_provider_first_tool_hook.py",
             "scripts/test_governed_github_read_connector.py",
             "scripts/test_chatgpt_github_surface_instrumentation.py",
+            "scripts/test_upgrade_session_head_migration.py",
         ):
             subprocess.run([sys.executable, "-E", "-s", "-B", relative], cwd=target, check=True)
         assert not (target / ".governance/control-plane-state").exists()
