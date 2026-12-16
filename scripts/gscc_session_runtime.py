@@ -7,7 +7,10 @@ from pathlib import Path
 from typing import Any
 
 from gscc.admission import evaluate_admission, evaluate_access_grant, validate_access_grant
-from gscc.admission_harvester import harvest_qualification_evidence
+from gscc.admission_harvester import (
+    harvest_qualification_evidence, checkout_governance_documents,
+    DEFAULT_SESSIONS, DEFAULT_CLAIMS, DEFAULT_TASKS,
+)
 from gscc.first_touch_store import project_to_gse
 from gscc_post_q1_gate_router import route_gate
 from gscc_gacr.issue_control_bridge import apply_host_control_event
@@ -15,10 +18,11 @@ from gscc_gacr.admission_gse_projection import project_pre_gacr_admission_gse_st
 from gacr_continuity_coordination import default_state as default_continuity_state, resolve_logical_agent_alias_docs
 
 ROOT=Path(__file__).resolve().parents[1]
-MIGRATION=ROOT/".governance"/"control-plane-db"/"011_gscc_session_runtime.sql"
-CONTINUITY_STATE=ROOT/".governance"/"control-plane-state"/"gacr-continuities.json"
-SESSIONS_STATE=ROOT/".governance"/"control-plane-state"/"gacr-sessions.json"
-FORENSICS_STATE=ROOT/".governance"/"control-plane-state"/"gacr-forensics.json"
+MIGRATION=(ROOT/".governance"/"control-plane-db" if (ROOT/".template-source").is_file() else ROOT/".governance"/"gscc"/"entry-assets")/"011_gscc_session_runtime.sql"
+TEMPLATE_SOURCE=(ROOT/".template-source").is_file()
+CONTINUITY_STATE=ROOT/(".governance/control-plane-state/gacr-continuities.json" if TEMPLATE_SOURCE else ".governance/agent-relay/continuities.json")
+SESSIONS_STATE=DEFAULT_SESSIONS
+FORENSICS_STATE=ROOT/(".governance/control-plane-state/gacr-forensics.json" if TEMPLATE_SOURCE else ".governance/agent-relay/forensics.json")
 
 def now_iso()->str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
@@ -331,7 +335,8 @@ def prepare(db:Path,run_id:str,issue_number:int)->dict[str,Any]:
     identity_id=entry["identity_id"]
     _route(db,runtime_id,"Q1","Q1_VERIFIED",{"admission_id":admission.get("admission_id")},identity_id)
     docs={}
-    for p in ("00_GSCC_ENTRY.md","GOVERNANCE.md","docs/control-plane/GSCC_ADMISSION_ACCESS_GATE.md","docs/control-plane/GACR_PROGRAM.md"):
+    q3_documents=tuple(dict.fromkeys(("00_GSCC_ENTRY.md",)+tuple(p for p in checkout_governance_documents() if p!="00_START_HERE.md")))
+    for p in q3_documents:
         text=(ROOT/p).read_text(encoding="utf-8"); docs[p]=hashlib.sha256(text.encode()).hexdigest()
     _route(db,runtime_id,"Q3","Q3_VERIFIED",{"documents":docs},identity_id)
     github=packet["sections"]["github"]
@@ -665,10 +670,10 @@ def bind_gacr(
         raise ValueError(f"unexpected github observation URL:{url}")
 
     governance={}
-    for p in ("00_START_HERE.md","GOVERNANCE.md","docs/control-plane/GSCC_ADMISSION_ACCESS_GATE.md","docs/control-plane/GACR_PROGRAM.md"):
+    for p in checkout_governance_documents():
         governance[p]=(ROOT/p).read_text(encoding="utf-8")
-    claims=json.loads((ROOT/".governance/control-plane-state/gacr-claims.json").read_text(encoding="utf-8"))
-    tasks=json.loads((ROOT/".governance/control-plane-state/tasks.json").read_text(encoding="utf-8"))
+    claims=json.loads(DEFAULT_CLAIMS.read_text(encoding="utf-8"))
+    tasks=json.loads(DEFAULT_TASKS.read_text(encoding="utf-8"))
     access_policy=json.loads((ROOT/".governance/agent-relay/gscc-admission-access-policy.json").read_text(encoding="utf-8"))
 
     evidence=harvest_qualification_evidence(

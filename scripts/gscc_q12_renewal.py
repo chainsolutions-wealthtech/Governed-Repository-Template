@@ -12,21 +12,20 @@ from pathlib import Path
 from typing import Any, Callable
 
 from gscc.admission import evaluate_access_grant, validate_access_grant
-from gscc.admission_harvester import github_get_json, harvest_qualification_evidence, observe_repository
+from gscc.admission_harvester import (
+    github_get_json, harvest_qualification_evidence, observe_repository,
+    checkout_governance_documents, DEFAULT_SESSIONS, DEFAULT_DISPATCHES, DEFAULT_CLAIMS, DEFAULT_TASKS,
+)
 from gscc_gacr.issue_control_bridge import canonical_control_evidence
 from gscc_session_runtime import _load_runtime, _packet, _session_connection_values, ROOT
 
-SESSIONS = ROOT / ".governance/control-plane-state/gacr-sessions.json"
-DISPATCHES = ROOT / ".governance/control-plane-state/gacr-dispatches.json"
-CLAIMS = ROOT / ".governance/control-plane-state/gacr-claims.json"
-TASKS = ROOT / ".governance/control-plane-state/tasks.json"
+SESSIONS = DEFAULT_SESSIONS
+DISPATCHES = DEFAULT_DISPATCHES
+CLAIMS = DEFAULT_CLAIMS
+TASKS = DEFAULT_TASKS
 POLICY = ROOT / ".governance/agent-relay/gscc-admission-access-policy.json"
-MIGRATION = ROOT / ".governance/control-plane-db/012_gscc_q12_renewal.sql"
-DOCUMENTS = (
-    "00_START_HERE.md", "GOVERNANCE.md",
-    "docs/control-plane/GSCC_ADMISSION_ACCESS_GATE.md",
-    "docs/control-plane/GACR_PROGRAM.md",
-)
+MIGRATION = (ROOT / ".governance/control-plane-db" if (ROOT / ".template-source").is_file() else ROOT / "schemas/gscc-runtime") / "012_gscc_q12_renewal.sql"
+DOCUMENTS = checkout_governance_documents()
 
 
 def _utc(value: Any) -> datetime | None:
