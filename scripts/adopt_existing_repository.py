@@ -31,6 +31,10 @@ CRITICAL_MACHINE_PATHS = {
     ".governance/gscc/entry-assets/009_gscc_post_q1_gate_route.sql",
     ".governance/gscc/entry-assets/010_gscc_arrival_session_identity.sql",
     ".governance/gscc/entry-assets/first-touch-entry-contract.json",
+    ".governance/gscc/entry-assets/011_gscc_session_runtime.sql",
+    ".governance/gscc/entry-assets/012_gscc_q12_renewal.sql",
+    ".governance/gscc/entry-assets/chatgpt-github-tool-schema-snapshot.json",
+    ".governance/gscc/entry-assets/PROVENANCE.json",
     ".governance/repository-scope-policy.json",
 }
 

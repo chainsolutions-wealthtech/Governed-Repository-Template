@@ -194,7 +194,11 @@
       ".governance/agent-relay/beacons.json",
       ".governance/agent-relay/correlations.json",
       ".governance/agent-relay/dispatches.json",
-      ".governance/agent-relay/forensics.json"
+      ".governance/agent-relay/forensics.json",
+      ".governance/gscc/entry-assets/011_gscc_session_runtime.sql",
+      ".governance/gscc/entry-assets/012_gscc_q12_renewal.sql",
+      ".governance/gscc/entry-assets/chatgpt-github-tool-schema-snapshot.json",
+      ".governance/gscc/entry-assets/PROVENANCE.json"
     ],
     "coordination_docs": [
       "docs/AUTOMATION.md",
