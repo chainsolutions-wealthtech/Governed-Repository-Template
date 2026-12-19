@@ -360,7 +360,27 @@ def test_control_issue_comments_do_not_create_observable_arrival_sessions():
 
 
 
+def test_control_dispatch_id_matches_portable_namespace_contract():
+    item = build_liveness_challenge_dispatch(
+        session(), now=NOW, ttl_seconds=60, issue_number=115, nonce="nonce-test-namespace"
+    )
+    # Portable runtime format; canonical ownership is checked separately in source mode.
+    pattern = r"^GSCC-CTRL-[0-9a-f]{24}$"
+    assert re.fullmatch(pattern, item["dispatch_id"]), item
+    for invalid in (
+        "GSCC-CTRL-" + "a" * 23,
+        "GSCC-CTRL-" + "a" * 25,
+        "GSCC-CTRL-" + "g" * 24,
+        "GACR-D-" + "a" * 24,
+    ):
+        assert re.fullmatch(pattern, invalid) is None, invalid
+
+
 def test_control_dispatch_id_is_registered_canonical_namespace():
+    if not (ROOT / ".template-source").is_file():
+        # CP-NAMESPACE-001 is source-only; the client must not import its state.
+        print("GSCC_CANONICAL_NAMESPACE_SOURCE_ONLY_SKIP: governed target client")
+        return
     item = build_liveness_challenge_dispatch(
         session(), now=NOW, ttl_seconds=60, issue_number=115, nonce="nonce-test-namespace"
     )
@@ -384,6 +404,7 @@ def main():
     test_expired_session_or_challenge_cannot_be_verified()
     test_ack_timeout_is_monotonic_and_late_response_cannot_refresh_liveness()
     test_control_issue_comments_do_not_create_observable_arrival_sessions()
+    test_control_dispatch_id_matches_portable_namespace_contract()
     test_control_dispatch_id_is_registered_canonical_namespace()
     print("GSCC_ISSUE_CONTROL_BRIDGE_TESTS_OK")
 

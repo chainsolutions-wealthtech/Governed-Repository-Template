@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from gscc_q12_renewal import renew_q12, MIGRATION
+from gscc_session_runtime import MIGRATION as RUNTIME_MIGRATION
 
 REPO = "chainsolutions-wealthtech/Governed-Repository-Template"
 HEAD_OLD = "a" * 40
@@ -94,10 +95,7 @@ class SameArrivalRenewalTests(unittest.TestCase):
                     connection_ref TEXT, binding_status TEXT, binding_level TEXT
                 );
             """)
-            conn.executescript((
-                Path(__file__).resolve().parents[1] /
-                ".governance/control-plane-db/011_gscc_session_runtime.sql"
-            ).read_text(encoding="utf-8"))
+            conn.executescript(RUNTIME_MIGRATION.read_text(encoding="utf-8"))
             conn.execute("INSERT INTO gscc_arrival_instances VALUES (?)", (ARRIVAL,))
             conn.execute("INSERT INTO gscc_conversation_identities VALUES (?)", (IDENTITY,))
             packet = {"sections": {"github": {

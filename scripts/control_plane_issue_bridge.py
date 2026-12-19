@@ -10,8 +10,6 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from governed_hold_review import MERGED_PR_REF, reexamine_authority_hold
-from governed_plan_reconciliation import reconcile_existing_merged_lab
 
 from project_continuity import IDENTITY, project_identity_from_request
 from local_governed_entry import validate_cug_machine_answers
@@ -331,7 +329,10 @@ def handle_comment(event: dict) -> None:
         return
 
     kind, payload = command
+    if kind in {"reconcile_plan", "review_hold"} and not (Path(__file__).resolve().parents[1] / ".template-source").is_file():
+        raise ValueError("CONTROL_PLANE_HISTORICAL_OPERATION_SOURCE_ONLY")
     if kind == "reconcile_plan":
+        from governed_plan_reconciliation import reconcile_existing_merged_lab
         try:
             if not isinstance(payload, dict) or set(payload) != {
                 "expected_revision", "expected_head", "reason"
@@ -396,6 +397,7 @@ def handle_comment(event: dict) -> None:
         return
 
     if kind == "review_hold":
+        from governed_hold_review import MERGED_PR_REF, reexamine_authority_hold
         try:
             if not isinstance(payload, dict) or set(payload) != {
                 "expected_revision", "expected_head", "reason", "evidence_refs"

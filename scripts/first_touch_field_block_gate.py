@@ -11,8 +11,11 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-DB_ROOT = ROOT / ".governance" / "control-plane-db"
-CATALOG_PATH = ROOT / ".governance" / "control-plane-state" / "first-touch-field-block-gate-catalog.json"
+PORTABLE_ASSETS = ROOT / ".governance" / "gscc" / "entry-assets"
+# The source remains canonical. Clients resolve only the reviewed portable projection.
+IS_TEMPLATE_SOURCE = (ROOT / ".template-source").is_file()
+DB_ROOT = ROOT / ".governance" / "control-plane-db" if IS_TEMPLATE_SOURCE else PORTABLE_ASSETS
+CATALOG_PATH = (ROOT / ".governance" / "control-plane-state" if IS_TEMPLATE_SOURCE else PORTABLE_ASSETS) / "first-touch-field-block-gate-catalog.json"
 
 
 def jdump(value: Any) -> str:

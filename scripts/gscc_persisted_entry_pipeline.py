@@ -18,8 +18,8 @@ from gscc.first_touch_store import find_identity, register_first_touch
 from gscc.first_touch_handoff import build_handoff
 
 ROOT=Path(__file__).resolve().parents[1]
-MIGRATION=ROOT/".governance"/"control-plane-db"/"008_gscc_observable_entry_pipeline.sql"
-IDENTITY_MIGRATION=ROOT/".governance"/"control-plane-db"/"010_gscc_arrival_session_identity.sql"
+MIGRATION=(ROOT/".governance"/"control-plane-db" if (ROOT/".template-source").is_file() else ROOT/".governance"/"gscc"/"entry-assets")/"008_gscc_observable_entry_pipeline.sql"
+IDENTITY_MIGRATION=(ROOT/".governance"/"control-plane-db" if (ROOT/".template-source").is_file() else ROOT/".governance"/"gscc"/"entry-assets")/"010_gscc_arrival_session_identity.sql"
 
 def now_iso()->str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()

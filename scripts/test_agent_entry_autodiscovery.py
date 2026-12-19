@@ -21,4 +21,9 @@ assert "UNAVAILABLE" in copilot
 agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
 assert "PRIORITÉ ABSOLUE D'ENTRÉE" in agents
 
+for rel in [".github/copilot-instructions.md", "CLAUDE.md", "GEMINI.md"]:
+    text = (ROOT / rel).read_text(encoding="utf-8")
+    assert "00_DIRECT_OWNER_ENTRY.md" in text, rel
+    assert "explicit" in text and "DIRECT_OWNER_VERIFIED" in text, rel
+
 print("Agent auto-discovery pointers: PASS")

@@ -270,7 +270,28 @@ def test_q10_is_verified_without_preexisting_gacr_session():
     assert result["status"] == "Q10_GSE_VERIFIED_PENDING_GACR", result
     assert "session" in result["missing_canonical_evidence"], result
 
+def test_source_and_client_governance_document_boundaries():
+    from gscc.admission_harvester import (
+        observe_governance, required_governance_documents, CONTROL_PLANE_REPOSITORY,
+    )
+    client = "acme/governed-client"
+    source_paths = required_governance_documents(CONTROL_PLANE_REPOSITORY)
+    client_paths = required_governance_documents(client)
+    assert "docs/control-plane/GACR_PROGRAM.md" in source_paths
+    assert "00_GSCC_ENTRY.md" in client_paths
+    assert not any(path.startswith("docs/control-plane/") for path in client_paths)
+    for repository, paths in ((CONTROL_PLANE_REPOSITORY, source_paths), (client, client_paths)):
+        fixture = {path: "synthetic policy test" for path in paths}
+        result = observe_governance(fixture, repository_head="a"*40, observed_at=NOW, repository=repository)
+        assert result["status"] == "COMPLETED", result
+        del fixture[paths[-1]]
+        result = observe_governance(fixture, repository_head="a"*40, observed_at=NOW, repository=repository)
+        assert result["status"] == "PENDING" and paths[-1] in result["missing_documents"], result
+    assert observe_governance({p:"synthetic" for p in client_paths}, repository_head="a"*40, observed_at=NOW, repository=CONTROL_PLANE_REPOSITORY)["status"] == "PENDING"
+
+
 def main():
+    test_source_and_client_governance_document_boundaries()
     test_repository_facts_are_get_observed()
     test_gacr_session_is_bound_from_canonical_store()
     test_unavailable_is_structured_not_silent()
