@@ -9,6 +9,22 @@ from pathlib import Path
 from first_touch_field_block_gate import build_capture_database, load_catalog
 
 def main():
+    root = Path(__file__).resolve().parents[1]
+    portable = root / ".governance" / "gscc" / "entry-assets"
+    if (root / ".template-source").is_file():
+        # Fail CI if the derived distributable bytes drift from source authority.
+        for original in (
+            ".governance/control-plane-db/007_first_touch_field_block_gate.sql",
+            ".governance/control-plane-state/first-touch-field-block-gate-catalog.json",
+            ".governance/control-plane-db/008_gscc_observable_entry_pipeline.sql",
+            ".governance/control-plane-db/009_gscc_post_q1_gate_route.sql",
+            ".governance/control-plane-db/010_gscc_arrival_session_identity.sql",
+            ".governance/control-plane-state/first-touch-entry-contract.json",
+        ):
+            assert (root / original).read_bytes() == (portable / Path(original).name).read_bytes(), original
+    else:
+        assert not (root / ".governance/control-plane-state").exists()
+        assert not (root / ".governance/control-plane-db").exists()
     capture = {
         "schema": "first-touch-exhaustive-capture/v1",
         "capture_id": "FTC-test-block-gate",

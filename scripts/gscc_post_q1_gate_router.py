@@ -10,7 +10,7 @@ from typing import Any
 
 ROOT=Path(__file__).resolve().parents[1]
 ROUTER_PATH=ROOT/".governance"/"gscc-post-q1-router.json"
-MIGRATION=ROOT/".governance"/"control-plane-db"/"009_gscc_post_q1_gate_route.sql"
+MIGRATION=(ROOT/".governance"/"control-plane-db" if (ROOT/".template-source").is_file() else ROOT/".governance"/"gscc"/"entry-assets")/"009_gscc_post_q1_gate_route.sql"
 
 def now_iso()->str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
