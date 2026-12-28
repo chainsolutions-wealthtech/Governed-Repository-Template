@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "revision": 733,
+  "revision": 735,
   "items": [
     {
       "schema": "gscc-control-dispatch/v1",
