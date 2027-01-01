@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "revision": 683,
+  "revision": 684,
   "items": [
     {
       "beacon_id": "GACR-B-6e9a2275ea04",
@@ -61241,6 +61241,105 @@
       },
       "context_digest": "057720183bebfb77f544a1b236d6f0e0da9cf51177dcb94a85372f13468b6d2e",
       "dedupe_key": "b760e6462cbacce8d1c892d0780b4a7ae8da1d20e98d86b4ac69f093b080bd90"
+    },
+    {
+      "beacon_id": "GACR-B-7496667dc911",
+      "observed_at": "2027-01-01T20:40:27+00:00",
+      "source": "GITHUB_ACTIONS",
+      "event_type": "F1_RELEASED",
+      "repository": "chainsolutions-wealthtech/Governed-Repository-Template",
+      "session_id": "session-2f5271b8a9ef263eeafa0484",
+      "provider": "chatgpt",
+      "provider_conversation_ref": null,
+      "client_instance_id": "GSCC-CLIENT-088ac4e77c737040e7f57923",
+      "connection_ref": "GSCC-CONN-1a39719287ea91a97b58dd39ad197eba",
+      "connection_fingerprint": "GACR-FP1-2be93f8e5f341706c78fac4949c6f56bab2c21d3d34d4aa988fa2a60399b0009",
+      "claim_id": null,
+      "connection_envelope_digest": null,
+      "surface_class": "CONTROLLED_INSTRUMENTABLE",
+      "presence_event": null,
+      "agent_identity": "GSCC-ID-38e6b4431080c93b629bf28d",
+      "agent_role": "CODE_AGENT",
+      "agent_role_provenance": "DECLARED_BY_EVENT",
+      "entry_purpose": null,
+      "entry_purpose_provenance": "UNAVAILABLE",
+      "work_kind": null,
+      "work_kind_provenance": "UNAVAILABLE",
+      "capabilities": [
+        "CHALLENGE_RESPONSE",
+        "COMMAND_ACK",
+        "COMMAND_RECEIVE",
+        "GACR_AUTO_ATTACH",
+        "GACR_PRESENCE_FIRST"
+      ],
+      "capabilities_provenance": "SESSION_SNAPSHOT",
+      "task_id": null,
+      "branch": "main",
+      "pull_request": null,
+      "observed_head_sha": "092f7764b996e17bf25740aaea0eab689b94bd40",
+      "action_id": null,
+      "action_label": null,
+      "action_phase": null,
+      "tool_name": null,
+      "tool_call_id": null,
+      "outcome": null,
+      "written_head_sha": null,
+      "checkpoint_ref": "RELEASED_TO_NORMAL_GOVERNANCE",
+      "evidence_ref": "gscc-owner-f1:GSCC-OWNER-F1-5ab8a8a293fdbee2c86a668f3472a69e14d9f796b044e2951df2548e36fa913e",
+      "interruption_code": null,
+      "availability_state": null,
+      "availability_reason_code": null,
+      "github_actor": "github-actions[bot]",
+      "github_installation_id": null,
+      "github_workflow": "Governed Agent Continuity Relay",
+      "github_run_id": "53196576937",
+      "github_run_attempt": "1",
+      "github_job": "relay",
+      "github": {
+        "environment": {
+          "GITHUB_REPOSITORY": "chainsolutions-wealthtech/Governed-Repository-Template",
+          "GITHUB_REPOSITORY_ID": "1386478935",
+          "GITHUB_REPOSITORY_OWNER": "chainsolutions-wealthtech",
+          "GITHUB_REPOSITORY_OWNER_ID": "299685687",
+          "GITHUB_ACTOR": "github-actions[bot]",
+          "GITHUB_ACTOR_ID": "41898282",
+          "GITHUB_TRIGGERING_ACTOR": "github-actions[bot]",
+          "GITHUB_EVENT_NAME": "repository_dispatch",
+          "GITHUB_REF": "refs/heads/main",
+          "GITHUB_REF_NAME": "main",
+          "GITHUB_REF_TYPE": "branch",
+          "GITHUB_SHA": "493a9d3574b94bd645ec250104eb6da656f92705",
+          "GITHUB_WORKFLOW": "Governed Agent Continuity Relay",
+          "GITHUB_WORKFLOW_REF": "chainsolutions-wealthtech/Governed-Repository-Template/.github/workflows/governed-agent-continuity-relay.yml@refs/heads/main",
+          "GITHUB_RUN_ID": "53196576937",
+          "GITHUB_RUN_NUMBER": "2504",
+          "GITHUB_RUN_ATTEMPT": "1",
+          "GITHUB_JOB": "relay",
+          "GITHUB_ACTION": "relay",
+          "GITHUB_SERVER_URL": "https://github.com",
+          "GITHUB_API_URL": "https://api.github.com",
+          "GITHUB_GRAPHQL_URL": "https://api.github.com/graphql"
+        },
+        "event": {
+          "sender": {
+            "login": "github-actions[bot]",
+            "id": 41898282,
+            "type": "Bot"
+          },
+          "installation_id": null,
+          "repository": {
+            "id": 1386478935,
+            "full_name": "chainsolutions-wealthtech/Governed-Repository-Template",
+            "owner_login": "chainsolutions-wealthtech",
+            "owner_id": 299685687,
+            "default_branch": "main"
+          },
+          "pull_request": null,
+          "issue_number": null
+        }
+      },
+      "context_digest": "05b1867a2d4d6080f4cba2864d223c57ea50cdd0f4c3525f4aa6ffb3df5fe6b4",
+      "dedupe_key": "0fdfa31a36e771df59d092d3e780fa8001066aae2f370d8cdbc8f1c99892b1cd"
     }
   ]
 }
