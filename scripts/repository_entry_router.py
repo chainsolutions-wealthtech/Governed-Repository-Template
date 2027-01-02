@@ -37,6 +37,32 @@ def policy(path: Path = POLICY_FILE) -> dict:
     return doc
 
 
+def prepare_client_entry_policy(doc: dict, repository: str) -> dict:
+    """Project the contract, never inherit the source owner's authorization."""
+    if doc.get("schema") != "repository-entry-gates/v1":
+        raise ValueError("unsupported repository entry policy")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}", repository) or repository.split("/", 1)[1] in {".", ".."}:
+        raise ValueError("invalid client repository identity")
+    result = json.loads(json.dumps(doc))
+    result["repository"] = repository
+    result["authenticated_owner_logins"] = []
+    return result
+
+
+def verify_local_entry_binding(doc: dict, root: Path = ROOT) -> None:
+    """Reject stale source policy in an initialized client before API calls."""
+    try:
+        profile = json.loads((root / ".governance/profile.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise AuthFailed("LOCAL_REPOSITORY_BINDING_UNAVAILABLE") from exc
+    if not isinstance(profile, dict):
+        raise AuthFailed("LOCAL_REPOSITORY_BINDING_UNAVAILABLE")
+    if profile.get("template_source") is True and (root / ".template-source").is_file():
+        return
+    if profile.get("initialized") is not True or profile.get("repository") != doc.get("repository"):
+        raise AuthFailed("LOCAL_REPOSITORY_BINDING_MISMATCH")
+
+
 def github_reader(token: str) -> Callable[[str], dict]:
     if not token or not isinstance(token, str):
         raise AuthFailed("GITHUB_CREDENTIAL_UNAVAILABLE")
@@ -104,6 +130,8 @@ def select_entry(
         }
     repo = p["repository"]
     try:
+        if policy_doc is None:
+            verify_local_entry_binding(p)
         identity = read_github("/user")
         actor = identity.get("login")
         if not isinstance(actor, str) or not actor:

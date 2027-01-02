@@ -29,10 +29,12 @@ else:
     from gscc.admission_access_policy import evaluate_access_policy
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SESSIONS = ROOT / ".governance" / "control-plane-state" / "gacr-sessions.json"
-DEFAULT_CLAIMS = ROOT / ".governance" / "control-plane-state" / "gacr-claims.json"
-DEFAULT_TASKS = ROOT / ".governance" / "control-plane-state" / "tasks.json"
-DEFAULT_DISPATCHES = ROOT / ".governance" / "control-plane-state" / "gacr-dispatches.json"
+TEMPLATE_SOURCE = (ROOT / ".template-source").is_file()
+CONTROL_PLANE_REPOSITORY = "chainsolutions-wealthtech/Governed-Repository-Template"
+DEFAULT_SESSIONS = ROOT / (".governance/control-plane-state/gacr-sessions.json" if TEMPLATE_SOURCE else ".governance/sessions/sessions.json")
+DEFAULT_CLAIMS = ROOT / (".governance/control-plane-state/gacr-claims.json" if TEMPLATE_SOURCE else ".governance/work/claims.json")
+DEFAULT_TASKS = ROOT / (".governance/control-plane-state/tasks.json" if TEMPLATE_SOURCE else ".governance/work/work-items.json")
+DEFAULT_DISPATCHES = ROOT / (".governance/control-plane-state/gacr-dispatches.json" if TEMPLATE_SOURCE else ".governance/agent-relay/dispatches.json")
 DEFAULT_ACCESS_POLICY = ROOT / ".governance" / "agent-relay" / "gscc-admission-access-policy.json"
 
 REQUIRED_GOVERNANCE_DOCUMENTS = (
@@ -41,6 +43,21 @@ REQUIRED_GOVERNANCE_DOCUMENTS = (
     "docs/control-plane/GSCC_ADMISSION_ACCESS_GATE.md",
     "docs/control-plane/GACR_PROGRAM.md",
 )
+CLIENT_GOVERNANCE_DOCUMENTS = (
+    "00_START_HERE.md",
+    "GOVERNANCE.md",
+    "00_GSCC_ENTRY.md",
+    "docs/GACR_AGENT_CONTINUITY_RELAY.md",
+    ".governance/agent-relay/gscc-admission-access-policy.json",
+)
+
+
+def required_governance_documents(repository: str) -> tuple[str, ...]:
+    return REQUIRED_GOVERNANCE_DOCUMENTS if repository.casefold() == CONTROL_PLANE_REPOSITORY.casefold() else CLIENT_GOVERNANCE_DOCUMENTS
+
+
+def checkout_governance_documents() -> tuple[str, ...]:
+    return REQUIRED_GOVERNANCE_DOCUMENTS if TEMPLATE_SOURCE else CLIENT_GOVERNANCE_DOCUMENTS
 
 
 def _now() -> datetime:
@@ -300,15 +317,17 @@ def observe_governance(
     *,
     repository_head: str | None,
     observed_at: datetime,
+    repository: str | None = None,
 ) -> dict[str, Any]:
-    missing = [path for path in REQUIRED_GOVERNANCE_DOCUMENTS if path not in documents]
+    required = required_governance_documents(repository) if repository is not None else REQUIRED_GOVERNANCE_DOCUMENTS
+    missing = [path for path in required if not isinstance(documents.get(path), str) or not documents[path].strip()]
     evidence = [
         {
             "path": path,
             "digest": hashlib.sha256(documents[path].encode("utf-8")).hexdigest(),
         }
-        for path in REQUIRED_GOVERNANCE_DOCUMENTS
-        if path in documents
+        for path in required
+        if path not in missing
     ]
     return {
         "status": "COMPLETED" if not missing else "PENDING",
@@ -405,6 +424,7 @@ def harvest_qualification_evidence(
         governance_documents,
         repository_head=repository_baseline.get("observed_head"),
         observed_at=now,
+        repository=repository,
     )
 
     task = _reconcile_reference("task", session.get("task_id") if session.get("status") in {"BOUND", "STALE_HEAD"} else None, tasks, now)
@@ -572,7 +592,7 @@ def _load_json(path: str | Path) -> dict[str, Any]:
 
 def _load_governance_documents(root: Path = ROOT) -> dict[str, str]:
     result: dict[str, str] = {}
-    for path in REQUIRED_GOVERNANCE_DOCUMENTS:
+    for path in checkout_governance_documents():
         target = root / path
         if target.exists():
             result[path] = target.read_text(encoding="utf-8")

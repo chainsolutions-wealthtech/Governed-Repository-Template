@@ -12,7 +12,7 @@ from provider_first_tool_hook import FirstTouchBeforeToolCall, send_dispatch
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SURFACE_SNAPSHOT = (
-    ROOT / ".governance" / "control-plane-state" / "chatgpt-github-tool-schema-snapshot.json"
+    (ROOT / ".governance" / "control-plane-state" if (ROOT / ".template-source").is_file() else ROOT / ".governance" / "gscc" / "entry-assets") / "chatgpt-github-tool-schema-snapshot.json"
 )
 PLUGIN_PREFIX = "mcp__GitHub__"
 

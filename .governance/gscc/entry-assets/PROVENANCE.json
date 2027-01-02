@@ -1,0 +1,58 @@
+{
+  "schema": "gscc-portable-entry-assets/v1",
+  "role": "STATIC_RUNTIME_CONTRACTS_ONLY",
+  "source_repository": "chainsolutions-wealthtech/Governed-Repository-Template",
+  "source_commit": "78c03f29f79ccfb54157af0dfc990e2d4cd1fb5e",
+  "validated_client": {
+    "repository": "chainsolutions-wealthtech/Looping-",
+    "commit": "7217565312c72a1cfb9d9003f213c48eaf92c3d7",
+    "pull_request": 3
+  },
+  "assets": [
+    {
+      "path": ".governance/gscc/entry-assets/007_first_touch_field_block_gate.sql",
+      "source_path": ".governance/control-plane-db/007_first_touch_field_block_gate.sql",
+      "source_blob": "82c1a939dcf3b398143a193aa557c5c0d1ec1c18"
+    },
+    {
+      "path": ".governance/gscc/entry-assets/008_gscc_observable_entry_pipeline.sql",
+      "source_path": ".governance/control-plane-db/008_gscc_observable_entry_pipeline.sql",
+      "source_blob": "3e2b91a82791e8f72566b48fe7fc2fd7ff69f15f"
+    },
+    {
+      "path": ".governance/gscc/entry-assets/009_gscc_post_q1_gate_route.sql",
+      "source_path": ".governance/control-plane-db/009_gscc_post_q1_gate_route.sql",
+      "source_blob": "cc7b8b76e6114c6b9df3a7c37671c7d3638afdc4"
+    },
+    {
+      "path": ".governance/gscc/entry-assets/010_gscc_arrival_session_identity.sql",
+      "source_path": ".governance/control-plane-db/010_gscc_arrival_session_identity.sql",
+      "source_blob": "bbd8ebeb6f94c5a747bd63c091ef7507eee9eee3"
+    },
+    {
+      "path": ".governance/gscc/entry-assets/first-touch-entry-contract.json",
+      "source_path": ".governance/control-plane-state/first-touch-entry-contract.json",
+      "source_blob": "5c36242da05b114ea35377ae5056330c11747724"
+    },
+    {
+      "path": ".governance/gscc/entry-assets/first-touch-field-block-gate-catalog.json",
+      "source_path": ".governance/control-plane-state/first-touch-field-block-gate-catalog.json",
+      "source_blob": "25a817b0a9b94a049270b9af2bd6fef4733ffe4b"
+    },
+    {
+      "path": ".governance/gscc/entry-assets/011_gscc_session_runtime.sql",
+      "source_path": ".governance/control-plane-db/011_gscc_session_runtime.sql",
+      "source_blob": "2d32a911d0c706332ec9e8031ad40e5ade3b9c4f"
+    },
+    {
+      "path": ".governance/gscc/entry-assets/012_gscc_q12_renewal.sql",
+      "source_path": ".governance/control-plane-db/012_gscc_q12_renewal.sql",
+      "source_blob": "78516c34951a0324081d5b56efa2102862eb9d69"
+    },
+    {
+      "path": ".governance/gscc/entry-assets/chatgpt-github-tool-schema-snapshot.json",
+      "source_path": ".governance/control-plane-state/chatgpt-github-tool-schema-snapshot.json",
+      "source_blob": "d74b4cd619d25440b7303202de170043f31132cf"
+    }
+  ]
+}

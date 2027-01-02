@@ -181,16 +181,59 @@ def main() -> None:
 
     # Governance Model state is source-only. The distributed integrity test
     # must explicitly skip client repositories that do not have .template-source.
-    governance_model_test=(upgrade.ROOT / "scripts" / "test_governance_model_integrity.py").read_text(encoding="utf-8")
-    if 'if not (ROOT/".template-source").exists():' not in governance_model_test:
-        raise SystemExit("UPGRADE_SELFTEST_FAILED: client governance-model integrity test must skip source-only model state")
+    governance_model_path=upgrade.ROOT / "scripts" / "test_governance_model_integrity.py"
+    if (upgrade.ROOT / ".template-source").is_file():
+        governance_model_test=governance_model_path.read_text(encoding="utf-8")
+        if 'if not (ROOT/".template-source").exists():' not in governance_model_test:
+            raise SystemExit("UPGRADE_SELFTEST_FAILED: source model integrity test must retain client guard")
 
     # Client CI runs the Governance Model integrity script, so the upgrader
     # must distribute the current portable version rather than leave a stale copy.
     source=open(upgrade.__file__, "r", encoding="utf-8").read()
     static_block=source.split("static_paths=[",1)[1].split("]",1)[0]
-    if '"scripts/test_governance_model_integrity.py"' not in static_block:
-        raise SystemExit("UPGRADE_SELFTEST_FAILED: upgrader must distribute portable governance-model integrity test")
+    assert '"scripts/test_governance_model_integrity.py"' in static_block  # historical candidate list
+    if (upgrade.ROOT / ".template-source").is_file():
+        selected=upgrade.select_static_upgrade_paths(["scripts/test_governance_model_integrity.py"])
+    else:
+        selected=[p for p in (manifest["categories"]["automation"] + manifest["categories"]["schemas"] + manifest["categories"]["machine_governance"]) if (upgrade.ROOT/p).is_file() and (p.startswith("scripts/") or p.startswith("tests/") or p.startswith(".github/workflows/") or p.startswith("schemas/") or p.startswith(".governance/gscc/entry-assets/"))]
+    assert "scripts/test_governance_model_integrity.py" not in selected
+    for path in (
+        ".governance/gscc/entry-assets/011_gscc_session_runtime.sql",
+        ".governance/gscc/entry-assets/012_gscc_q12_renewal.sql",
+        ".governance/gscc/entry-assets/chatgpt-github-tool-schema-snapshot.json",
+        "scripts/gscc_session_runtime.py", "scripts/gscc_q12_renewal.py",
+        "scripts/test_gscc_issue_control_bridge.py", "scripts/gacr_agent_reconstruction.py",
+        ".github/workflows/gscc-provider-first-touch-ingress.yml",
+    ):
+        assert path in selected, path
+    assert "scripts/lab_entry_bootstrap.py" not in selected
+    import json
+    from repository_entry_router import prepare_client_entry_policy
+    source_policy=json.loads((upgrade.ROOT/".governance/repository-entry-gates.json").read_text())
+    target="fixture/upgrade"
+    initial=upgrade.entry_policy_for_upgrade(None,source_policy,target)
+    assert json.loads(initial)["authenticated_owner_logins"] == []
+    configured=prepare_client_entry_policy(source_policy,target)
+    configured["authenticated_owner_logins"]=["fixture-owner"]
+    original=json.dumps(configured,separators=(",",":"))
+    assert upgrade.entry_policy_for_upgrade(original,source_policy,target)==original
+    try:
+        upgrade.entry_policy_for_upgrade(json.dumps(source_policy),source_policy,target)
+    except ValueError as exc:
+        assert str(exc)=="UPGRADE_ENTRY_POLICY_RECONCILIATION_REQUIRED"
+    else:
+        raise AssertionError("source owner policy must not be inherited")
+    existing='{"repository":"fixture/upgrade","historical":"keep","linked":true}'
+    for path in (".governance/mcp-binding.json",".governance/local-entry/state.json",".governance/access-plan.json",".governance/workflow-model.json"):
+        assert upgrade.preserve_or_initialize_bound_json(existing,{},target,path)==existing
+        try:
+            upgrade.preserve_or_initialize_bound_json('{"repository":"other/repo"}',{},target,path)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("misbound state must fail closed")
+    for path in (".governance/work/work-items.json",".governance/work/claims.json",".governance/sessions/sessions.json",".governance/canonical-memory/current.json"):
+        assert path not in selected
 
     # Portable client CI requires the generic intent runtime/test surface.
     for required in [

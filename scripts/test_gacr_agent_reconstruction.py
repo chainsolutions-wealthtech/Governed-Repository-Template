@@ -53,10 +53,14 @@ def validate_repository_contract() -> None:
         assert_true((REPO_ROOT / path).exists(), f"missing skeleton authority {path}")
     entry = (REPO_ROOT / "00_GSCC_ENTRY.md").read_text(encoding="utf-8")
     start = (REPO_ROOT / "00_START_HERE.md").read_text(encoding="utf-8")
-    docs = (REPO_ROOT / "docs" / "control-plane" / "AGENT_RECONSTRUCTION_SKELETON.md").read_text(encoding="utf-8")
     assert_true("gacr_agent_reconstruction.py" in entry, "GSCC entry exposes reconstruction aid")
     assert_true("gacr_agent_reconstruction.py" in start, "START_HERE exposes reconstruction view")
-    assert_true("RECONSTRUCTION != ADMISSION" in docs, "authority separation documented")
+    if (REPO_ROOT / ".template-source").is_file():
+        docs = (REPO_ROOT / "docs" / "control-plane" / "AGENT_RECONSTRUCTION_SKELETON.md").read_text(encoding="utf-8")
+        assert_true("RECONSTRUCTION != ADMISSION" in docs, "authority separation documented")
+    else:
+        assert_true("strictly read-only and projection-only" in entry, "client reconstruction is read only")
+        assert_true("grant admission, invocation or mutation authority" in entry, "client authority separation documented")
 
 
 def fixture(root: Path) -> None:
@@ -293,6 +297,39 @@ def test_reconstruction() -> None:
         assert_true(json.loads(ambiguous.stdout)["error"] == "ALIAS_AMBIGUOUS", "ambiguous alias error")
 
 
+def test_client_reconstruction_uses_local_stores() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        fixture(root)
+        state = root / ".governance/control-plane-state"
+        relay = root / ".governance/agent-relay"
+        relay.mkdir()
+        (root / ".template-source").unlink()
+        for name, destination in (
+            ("gacr-sessions.json", root / ".governance/sessions/sessions.json"),
+            ("gacr-claims.json", root / ".governance/work/claims.json"),
+        ):
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            (state / name).rename(destination)
+        for item in state.glob("gacr-*.json"):
+            item.rename(relay / item.name.removeprefix("gacr-"))
+        # No client checkpoint/handoff is invented from the source programme.
+        for item in state.iterdir():
+            item.unlink()
+        state.rmdir()
+        result = run(root, "--alias", "FORGE")
+        assert_true(result.returncode == 0, result.stderr or result.stdout)
+        value = json.loads(result.stdout)
+        assert_true(value["block"]["session_ids"] == ["session-a","session-b"], "client sessions")
+        assert_true(value["work_links"]["claim_ids"] == ["claim-a"], "client claims")
+        assert_true(value["work_links"]["dispatch_ids"] == ["dispatch-a"], "client dispatch")
+        assert_true(value["repository_resume"]["checkpoint"]["related"] is False, "no invented checkpoint")
+        assert_true(value["repository_resume"]["handoff"]["related"] is False, "no invented handoff")
+        for authority in ("grants_admission", "grants_claim", "grants_mutation_authority"):
+            assert_true(value[authority] is False, authority)
+        assert_true(not state.exists(), "central state not recreated")
+
+
 def test_source_forge_projection_if_available() -> None:
     if not (REPO_ROOT / ".template-source").exists():
         return
@@ -329,6 +366,7 @@ def test_source_forge_projection_if_available() -> None:
 def main() -> None:
     validate_repository_contract()
     test_reconstruction()
+    test_client_reconstruction_uses_local_stores()
     test_source_forge_projection_if_available()
     print("GACR_AGENT_RECONSTRUCTION_SKELETON_PASS")
 

@@ -7,6 +7,7 @@ import sqlite3
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 import gscc_owner_f1 as owner
 
@@ -420,7 +421,30 @@ def test_f1_failed_step_persists_evidence_then_marks_job_red():
     assert "exit 1" in src.split("      - name: Preserve explicit failed outcome after checkpoint", 1)[1].split("  renew_q12:", 1)[0]
 
 
-if __name__ == "__main__":
+def test_client_owner_policy_denies_inherited_or_unbound_owners():
+    actual = owner.owner_logins_for_repository
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        governance = root / ".governance"
+        governance.mkdir()
+        target = "fixture/isolated-client"
+        (governance / "profile.json").write_text(json.dumps({"initialized": True, "repository": target}), encoding="utf-8")
+        policy = {"schema": "repository-entry-gates/v1", "repository": target, "authenticated_owner_logins": []}
+        path = governance / "repository-entry-gates.json"
+        path.write_text(json.dumps(policy), encoding="utf-8")
+        assert actual(target, root) == frozenset()
+        policy["authenticated_owner_logins"] = ["fixture-owner"]
+        path.write_text(json.dumps(policy), encoding="utf-8")
+        assert actual(target, root) == frozenset({"fixture-owner"})
+        assert actual(REPO, root) == frozenset()
+        policy["repository"] = REPO
+        policy["authenticated_owner_logins"] = ["Wealthtechinnovations"]
+        path.write_text(json.dumps(policy), encoding="utf-8")
+        assert actual(REPO, root) == frozenset(), "client must deny inherited source policy"
+        assert actual(target, root) == frozenset()
+
+
+def run_regression():
     test_github_event_provenance()
     test_existing_runtime_release()
     test_binding_and_status_safety()
@@ -430,3 +454,22 @@ if __name__ == "__main__":
     test_second_head_drift_fails_closed_without_loop()
     test_f1_failed_step_persists_evidence_then_marks_job_red()
     print("GSCC_OWNER_F1_AUTO_ADMISSION_REGRESSION_PASS")
+
+
+if __name__ == "__main__":
+    test_client_owner_policy_denies_inherited_or_unbound_owners()
+    # Existing signed-event fixtures model the canonical source repository.
+    # Run them against an isolated policy, not the adopted client's owners.
+    if (owner.OWNER_POLICY_PATH.parents[1] / ".template-source").is_file():
+        run_regression()
+    else:
+        actual = owner.owner_logins_for_repository
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            governance = root / ".governance"
+            governance.mkdir()
+            (governance / "profile.json").write_text(json.dumps({"initialized": True, "repository": REPO}), encoding="utf-8")
+            fixture_logins = ["Wealthtechinnovations", "Patricked-code"]
+            (governance / "repository-entry-gates.json").write_text(json.dumps({"schema": "repository-entry-gates/v1", "repository": REPO, "authenticated_owner_logins": fixture_logins}), encoding="utf-8")
+            with patch.object(owner, "owner_logins_for_repository", lambda repository: actual(repository, root)), patch.object(owner, "OWNER_LOGINS", frozenset(fixture_logins)):
+                run_regression()

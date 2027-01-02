@@ -164,6 +164,7 @@ def main() -> None:
             env=env,
         )
         run(target, "scripts/validate_governance.py", "--bootstrap-attestation", env=env)
+        run(target, "-E", "-s", "-B", "scripts/test_first_touch_field_block_gate.py", env=env)
 
         receipt = read_json(target, ".governance/bootstrap-receipt.json")
         state = read_json(target, ".governance/bootstrap-state.json")
@@ -177,6 +178,12 @@ def main() -> None:
         intent_policy = read_json(target, ".governance/connection-intent-policy.json")
         relay_config = read_json(target, ".governance/agent-relay/config.json")
         portable_snapshot = read_json(target, ".governance/gscc/mcp-capability-snapshot.json")
+
+        entry_policy_path = target / ".governance/repository-entry-gates.json"
+        if entry_policy_path.exists():
+            entry_policy = read_json(target, ".governance/repository-entry-gates.json")
+            if entry_policy.get("repository") != TEST_REPOSITORY or entry_policy.get("authenticated_owner_logins") != []:
+                raise SystemExit("SELFTEST_FAILED: source entry authority inherited by client")
 
         checks = {
             "receipt_validation": receipt.get("validation") == "PASS",
@@ -221,6 +228,21 @@ def main() -> None:
         failed = [name for name, ok in checks.items() if not ok]
         if failed:
             raise SystemExit("SELFTEST_FAILED: " + ", ".join(failed))
+
+        # Exercise the portable capsule on the generated client itself, not the
+        # source checkout. This remains a disposable, offline fixture.
+        if (target / ".governance/gscc/entry-assets/PROVENANCE.json").is_file():
+            assert not (target / ".governance/control-plane-state").exists()
+            assert not (target / ".governance/control-plane-db").exists()
+            for relative in (
+                "scripts/test_gscc_issue_control_bridge.py",
+                "scripts/test_gscc_q12_renewal.py",
+                "scripts/test_gacr_agent_reconstruction.py",
+                "scripts/test_gscc_owner_f1.py",
+                "scripts/test_chatgpt_github_surface_instrumentation.py",
+            ):
+                subprocess.run([sys.executable, "-E", "-s", "-B", relative], cwd=target, check=True)
+            print("BOOTSTRAP_CLIENT_GSCC_PORTABILITY_PASS")
 
         print("BOOTSTRAP_CONSISTENCY_SELFTEST_PASS")
 
